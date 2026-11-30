@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { handOffFile, isTemplateWorkbook } from "../import/handoff";
 import { readSpreadsheet } from "../import/readSpreadsheet";
+import { normalizeHeading } from "../import/detectColumns";
 import {
   useImportMenuExcelMutation,
   usePreviewMenuExcelMutation,
@@ -54,7 +55,6 @@ export function useMenuImportViewModel() {
       setProblem("That file is over 5 MB. Split it into smaller files.");
       return;
     }
-    setFile(chosen);
     try {
       // A file in the vendor's own layout (e.g. "Product" instead of "Item
       // Name") would come back from the server with every name missing, so it
@@ -70,7 +70,23 @@ export function useMenuImportViewModel() {
         router.push("/menu/import");
         return;
       }
-      setChecked(await preview(chosen).unwrap());
+      const { default: ExcelJS } = await import("exceljs");
+      const workbook = new ExcelJS.Workbook();
+      await workbook.xlsx.load(await chosen.arrayBuffer());
+      const sheet = workbook.worksheets.find((ws) => {
+        const headings: string[] = [];
+        ws.getRow(1).eachCell((cell) => headings.push(normalizeHeading(String(cell.value ?? ""))));
+        return headings.includes("itemname") && headings.includes("price");
+      });
+      if (!sheet) throw new Error("The template has no menu sheet.");
+      let prepColumn = 0;
+      sheet.getRow(1).eachCell((cell, col) => { if (normalizeHeading(String(cell.value ?? "")).startsWith("prep")) prepColumn = col; });
+      if (!prepColumn) { prepColumn = sheet.getRow(1).cellCount + 1; sheet.getRow(1).getCell(prepColumn).value = "prep time in minutes"; }
+      sheet.eachRow((row, index) => { if (index > 1 && row.hasValues) row.getCell(prepColumn).value = 12; });
+      const buffer = await workbook.xlsx.writeBuffer();
+      const prepared = new File([buffer], chosen.name, { type: chosen.type });
+      setFile(prepared);
+      setChecked(await preview(prepared).unwrap());
     } catch (e) {
       setProblem(menuErrorMessage(e));
     }

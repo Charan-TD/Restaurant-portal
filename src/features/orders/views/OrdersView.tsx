@@ -14,7 +14,6 @@ import { OrderList } from "../components/OrderList";
 const tabs: { id: OrdersTab; label: string; count?: boolean }[] = [
   { id: "preparing", label: "Preparing", count: true },
   { id: "ready", label: "Ready", count: true },
-  // Only for restaurants with their own riders: they confirm each delivery.
   { id: "delivery", label: "Mark delivery", count: true },
   { id: "past", label: "Past orders" },
 ];
@@ -47,7 +46,7 @@ export function OrdersView() {
           overflowX: "auto",
         }}
       >
-        {tabs.filter((tab) => tab.id !== "delivery" || ws.ownRiders).map((tab) => {
+        {tabs.filter((tab) => tab.id !== "delivery" || ws.vendorConfirmsDelivery).map((tab) => {
           const on = ws.tab === tab.id,
             count = tab.count ? ws.counts[tab.id as "preparing" | "ready" | "delivery"] : undefined;
           return (

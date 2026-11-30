@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { usePortal } from "@/core/providers/PortalProvider";
 import { useToast } from "@/core/providers/ToastProvider";
-import { DEMO_MODE } from "@/core/constants/config";
+import { DEMO_MODE, VENDOR_CONFIRMS_TRAINDHABA_DELIVERY } from "@/core/constants/config";
 import { clearTokens } from "@/core/api/session";
 import { useLazyGetMyRestaurantQuery } from "@/features/profile/services/restaurantApi";
 import {
@@ -41,6 +41,7 @@ export function useOrdersViewModel() {
     [problem, setProblem] = useState<"expired" | "not-allowed" | null>(null),
     [actionError, setActionError] = useState(""),
     [busyId, setBusyId] = useState<string | null>(null),
+    [historyVersion, setHistoryVersion] = useState(0),
     // New orders arrive while the vendor is on the page, so poll every 30s.
     { data, error: queryError } = useGetOrdersQuery(undefined, {
       skip: DEMO_MODE,
@@ -80,7 +81,7 @@ export function useOrdersViewModel() {
         : "");
   /**
    * Assigns a rider while the order is being prepared. The API only takes the
-   * rider on handover, so it is remembered here and sent then.
+   * rider when marking it ready, so it is remembered here and sent then.
    */
   function assignRider(id: string, rider: OrderRider) {
     if (!rider.id) return;
@@ -90,8 +91,8 @@ export function useOrdersViewModel() {
   /**
    * Moves an order on. With the restaurant's own riders, the rider assigned
    * while preparing is remembered here; the API takes it (and requires it)
-   * on handover. With TrainDhaba riders, accepting starts the rider search on
-   * the server, and the rider updates the order after it is marked ready.
+   * when marking the order ready. With TrainDhaba riders the server handles
+   * assignment, and the vendor temporarily records pickup and delivery.
    */
   async function changeOrder(
     id: string,
@@ -99,6 +100,11 @@ export function useOrdersViewModel() {
     rider?: OrderRider,
     reason?: string,
   ) {
+    if (trainDhabaRiders && !VENDOR_CONFIRMS_TRAINDHABA_DELIVERY) {
+      const outForDelivery = orders.some((order) => order.id === id && order.state === "HandedOver");
+      if (state === "HandedOver" || state === "Delivered" || (state === "NotDelivered" && outForDelivery))
+        return;
+    }
     setActionError("");
     setBusyId(id);
     try {
@@ -126,8 +132,10 @@ export function useOrdersViewModel() {
         ),
       );
       if (rider?.id) riders.pick(riderKey(id), { ...rider, id: rider.id });
-      if (state === "Delivered" || state === "NotDelivered" || state === "Rejected")
+      if (state === "Delivered" || state === "NotDelivered" || state === "Rejected") {
         riders.forget(riderKey(id));
+        setHistoryVersion((version) => version + 1);
+      }
       toast.success(
         state === "Preparing"
           ? trainDhabaRiders
@@ -165,6 +173,7 @@ export function useOrdersViewModel() {
     ),
     error,
     busyId,
+    historyVersion,
     changeOrder,
     assignRider,
     trainDhabaRiders,

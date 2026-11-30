@@ -15,7 +15,6 @@ const filters = {
   all: "All items",
   attention: "Needs attention",
   ready: "Ready",
-  prep: "Missing prep time",
   unassigned: "No category",
   photo: "Without photos",
 } as const;
@@ -37,7 +36,6 @@ export function ImportReviewStep({ vm }: { vm: OwnFileImport }) {
     [filter, setFilter] = useState<Filter>("all"),
     [selected, setSelected] = useState<Set<string>>(new Set()),
     [editing, setEditing] = useState<DraftItem | null>(null),
-    [bulkPrep, setBulkPrep] = useState(""),
     [bulkCategory, setBulkCategory] = useState(""),
     [addonName, setAddonName] = useState(""),
     [addonPrice, setAddonPrice] = useState(""),
@@ -56,7 +54,6 @@ export function ImportReviewStep({ vm }: { vm: OwnFileImport }) {
       if (query && ![i.name, i.category, i.subCategory, i.description].join(" ").toLowerCase().includes(query)) return false;
       if (filter === "attention") return bad.has(i.id);
       if (filter === "ready") return !bad.has(i.id);
-      if (filter === "prep") return i.prepMinutes === null;
       if (filter === "unassigned") return !i.category.trim();
       if (filter === "photo") return !i.photo;
       return true;
@@ -125,8 +122,6 @@ export function ImportReviewStep({ vm }: { vm: OwnFileImport }) {
       {ids.size > 0 && (
         <Box role="region" aria-label="Selected items" sx={{ display: "flex", gap: 1.5, flexWrap: "wrap", alignItems: "center", p: 1.5, borderRadius: tokens.radius.input, bgcolor: tokens.color.primarySubtle, border: `1px solid ${tokens.color.primarySubtleBorder}` }}>
           <Typography sx={{ fontSize: 13, fontWeight: 700 }}>{ids.size} selected</Typography>
-          <TextField size="small" type="number" label="Prep (min)" value={bulkPrep} onChange={(e) => setBulkPrep(e.target.value)} sx={{ width: 110 }} />
-          <CommonButton variant="outlined" disabled={!(Number(bulkPrep) > 0)} onClick={() => vm.editMany(ids, { prepMinutes: Math.round(Number(bulkPrep)) })}>Set prep</CommonButton>
           <TextField size="small" label="Category" value={bulkCategory} onChange={(e) => setBulkCategory(e.target.value)} slotProps={{ htmlInput: { list: "import-categories" } }} sx={{ width: 150 }} />
           <CommonButton variant="outlined" disabled={!bulkCategory.trim()} onClick={() => vm.editMany(ids, { category: bulkCategory.trim() })}>Move to</CommonButton>
           {foodOptions.map((f) => (
@@ -154,19 +149,19 @@ export function ImportReviewStep({ vm }: { vm: OwnFileImport }) {
               <th style={{ ...th, width: 40 }}>
                 <Checkbox size="small" checked={allShown} onChange={() => setSelected(allShown ? new Set() : new Set(shown.map((i) => i.id)))} slotProps={{ input: { "aria-label": "Select all shown" } }} />
               </th>
-              {["Item name", "Category", "Price", "Prep (min)", "Veg / Non-veg", "Photo", "Status", ""].map((h) => (
+              {["Item name", "Category", "Price", "Veg / Non-veg", "Photo", "Status", ""].map((h) => (
                 <th key={h} style={th}>{h}</th>
               ))}
             </tr>
           </thead>
           <tbody>
             {groups.length === 0 && (
-              <tr><td colSpan={9} style={{ textAlign: "center", color: tokens.color.textMuted, padding: 24 }}>No dishes match.</td></tr>
+              <tr><td colSpan={8} style={{ textAlign: "center", color: tokens.color.textMuted, padding: 24 }}>No dishes match.</td></tr>
             )}
             {groups.map((group) => (
               <Fragment key={group.name || "none"}>
                 <tr>
-                  <td colSpan={9} style={{ background: tokens.color.primarySubtle, fontSize: 13, fontWeight: 700, padding: "8px 12px" }}>
+                  <td colSpan={8} style={{ background: tokens.color.primarySubtle, fontSize: 13, fontWeight: 700, padding: "8px 12px" }}>
                     {renaming?.from === group.name && group.name ? (
                       <Box sx={{ display: "flex", gap: 1, alignItems: "center", flexWrap: "wrap" }}>
                         <TextField
@@ -225,14 +220,7 @@ export function ImportReviewStep({ vm }: { vm: OwnFileImport }) {
                           <TextField size="small" type="number" value={item.price ?? ""} title={why("price")} error={has("price")} onChange={(e) => vm.editItem(item.id, { price: e.target.value === "" ? null : Number(e.target.value) })} sx={{ ...cellSx(has("price")), width: 100 }} />
                         </td>
                         <td>
-                          <TextField size="small" type="number" value={item.prepMinutes ?? ""} title={why("prepMinutes")} error={has("prepMinutes")} onChange={(e) => vm.editItem(item.id, { prepMinutes: e.target.value === "" ? null : Number(e.target.value) })} sx={{ ...cellSx(has("prepMinutes")), width: 90 }} />
-                          {has("prepMinutes") && <Box component="span" sx={{ display: "block", fontSize: 11, color: tokens.color.error }}>Required</Box>}
-                        </td>
-                        <td>
-                          <TextField select size="small" value={item.foodType} title={item.foodTypeText ? `The file says “${item.foodTypeText}”` : ""} onChange={(e) => vm.editItem(item.id, { foodType: e.target.value as ImportFoodType, foodTypeText: "" })} slotProps={{ select: { native: true } }} sx={{ ...cellSx(!!item.foodTypeText || has("foodType")), width: 120 }}>
-                            <option value="">{item.foodTypeText ? `“${item.foodTypeText}”?` : "Not set"}</option>
-                            {foodOptions.map((f) => <option key={f}>{f}</option>)}
-                          </TextField>
+                          <TextField select size="small" value={item.foodType ?? ""} onChange={(e) => vm.editItem(item.id, { foodType: (e.target.value || null) as ImportFoodType | null })} slotProps={{ select: { native: true } }}><option value="">Choose</option>{foodOptions.map((v) => <option key={v} value={v}>{v}</option>)}</TextField>
                           {has("foodType") && <Box component="span" sx={{ display: "block", fontSize: 11, color: tokens.color.error }}>Required</Box>}
                         </td>
                         <td>
@@ -255,7 +243,7 @@ export function ImportReviewStep({ vm }: { vm: OwnFileImport }) {
                       {theirs.length > 0 && (
                         <tr>
                           <td />
-                          <td colSpan={8} style={{ background: tokens.color.errorBg, color: tokens.color.error, fontSize: 12, padding: "6px 12px" }}>
+                          <td colSpan={7} style={{ background: tokens.color.errorBg, color: tokens.color.error, fontSize: 12, padding: "6px 12px" }}>
                             <b>Server:</b>{" "}
                             {theirs.map((e) => `${e.column ? e.column + ": " : ""}${e.error}${e.suggestion ? " " + e.suggestion : ""}`).join(" · ")}
                           </td>

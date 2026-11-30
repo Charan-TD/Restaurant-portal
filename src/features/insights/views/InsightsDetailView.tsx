@@ -437,7 +437,7 @@ export function InsightsDetailView({ kind }: { kind: DetailKind }) {
           />
         </Box>
       </Card>
-      <OrderDetailsPanel orderId={open} onClose={() => setOpen(null)} />
+      <OrderDetailsPanel orderId={open} kind={kind} onClose={() => setOpen(null)} />
     </ScreenSurface>
   );
 }

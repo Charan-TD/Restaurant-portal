@@ -18,10 +18,11 @@ import { useGroupOrdersViewModel } from "../viewmodels/useGroupOrdersViewModel";
 const tabs: { id: GroupOrderTab; label: string; count?: boolean; empty: string }[] = [
   { id: "upcoming", label: "Upcoming", count: true, empty: "No upcoming group orders." },
   { id: "preparing", label: "Preparing", count: true, empty: "Nothing is being prepared." },
+  { id: "ready", label: "Ready", count: true, empty: "No group orders are ready for pickup." },
   { id: "completed", label: "Completed", empty: "No completed group orders yet." },
 ];
 
-/** Upcoming and preparing: the soonest ready time first. Completed: the latest first. */
+/** Active orders: soonest ready time first. Completed: the latest first. */
 const sorter = (tab: GroupOrderTab) => (a: GroupOrder, b: GroupOrder) =>
   tab === "completed"
     ? (parse(b.updatedAt) ?? 0) - (parse(a.updatedAt) ?? 0)
@@ -40,8 +41,8 @@ export function GroupOrdersView() {
     // The order open on the right of the Preparing tab.
     [chosenKey, setChosenKey] = useState<string | null>(null),
     [search, setSearch] = useState(""),
-    // The prep countdown ticks every second while the Preparing tab is open.
-    tick = useNow(tab === "preparing"),
+    // The prep and pickup clocks tick while either live-work tab is open.
+    tick = useNow(tab === "preparing" || tab === "ready"),
     inTab = (id: GroupOrderTab) => vm.orders.filter((o) => tabOf(o.status) === id),
     shown = inTab(tab).sort(sorter(tab)),
     current = tabs.find((t) => t.id === tab)!,
@@ -104,7 +105,7 @@ export function GroupOrdersView() {
         })}
       </Box>
 
-      {tab === "preparing" ? (
+      {tab === "preparing" || tab === "ready" ? (
         <Box sx={{ p: { xs: 2, md: 3 } }}>
           {vm.error && <ToastAlert severity="error" sx={{ mb: 2 }}>{vm.error}</ToastAlert>}
           <Box sx={{ display: "grid", gap: 2, alignItems: "start", gridTemplateColumns: { xs: "1fr", md: "300px minmax(0, 1fr)" } }}>
@@ -116,6 +117,7 @@ export function GroupOrdersView() {
               onSearch={setSearch}
               now={tick}
               own={handlers.own}
+              emptyLabel={tab === "ready" ? "No group orders waiting for a rider." : "Nothing is being prepared."}
             />
             <GroupOrderPanel order={chosen} now={tick} busy={!!chosen && vm.busyKey === chosen.key} {...handlers} />
           </Box>

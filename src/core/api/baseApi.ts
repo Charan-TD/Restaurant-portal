@@ -177,6 +177,7 @@ export const baseApi = createApi({
   baseQuery: apiBaseQuery,
   tagTypes: [
     "Orders",
+    "Insights",
     "Customers",
     "Reviews",
     "Complaints",

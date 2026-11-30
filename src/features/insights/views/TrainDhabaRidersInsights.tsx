@@ -65,7 +65,7 @@ export function TrainDhabaRidersInsights({
           noteColor={undelivered.count ? tokens.color.error : undefined}
           href={link("undelivered")}
         />
-        <StatCard label="Final settled" value={formatRupees(metrics.payout)} note="After TrainDhaba fee" noteColor={tokens.color.success} highlight />
+        <StatCard label="Final settled" value={formatRupees(metrics.payout)} note="Delivered orders, at your prices" noteColor={tokens.color.success} highlight />
       </Box>
       <Box
         sx={{
@@ -137,9 +137,8 @@ export function TrainDhabaRidersInsights({
           {s ? (
             <>
               <SumRow label={`Total sale value · ${s.totalOrders} orders`} value={formatRupees(s.totalSale)} />
-              <SumRow label={`Undelivered · ${s.undelivered.orders} orders`} value={`− ${formatRupees(s.undelivered.amount)}`} tone="error" />
-              <SumRow label="Delivered sale value" value={formatRupees(s.deliveredValue)} line />
-              <SumRow label="TrainDhaba fee" value={`− ${formatRupees(s.fee)}`} tone="error" />
+              <SumRow label={`Undelivered · ${s.undelivered.orders} orders`} value={formatRupees(s.undelivered.amount)} tone="error" />
+              <SumRow label="TrainDhaba balance" value={`− ${formatRupees(s.traindhabaBalance)}`} tone="error" line />
               <SumRow label="Final settled" value={formatRupees(s.earnings)} tone="success" strong line />
               <Typography sx={{ mt: 1, fontSize: 11, color: tokens.color.textMuted }}>
                 Undelivered orders are not paid. This is calculated from delivered orders; it is not a record of a bank transfer.

@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
-import { DEMO_MODE } from "@/core/constants/config";
+import { DEMO_MODE, VENDOR_CONFIRMS_TRAINDHABA_DELIVERY } from "@/core/constants/config";
 import { useOrdersViewModel } from "@/features/dashboard/viewmodels/useOrdersViewModel";
 import {
   PAGE_LIMIT,
@@ -19,8 +19,7 @@ export type OrdersTab = "preparing" | "ready" | "delivery" | "past";
 export const tabStates: Record<OrdersTab, OrderStatus[]> = {
   preparing: ["Preparing"],
   ready: ["Ready"],
-  // Only restaurants with their own riders confirm deliveries; for them the
-  // order waits here after handover. TrainDhaba's riders do it for the rest.
+  // Orders wait here after handover when the vendor confirms delivery.
   delivery: ["HandedOver"],
   past: ["HandedOver", "Delivered", "NotDelivered", "Rejected"],
 };
@@ -55,7 +54,7 @@ const DAY = 24 * 60 * 60 * 1000;
  * from the last backwards until one is older than the start of the chosen
  * range (a day of slack, as arrival and order time differ), or MAX_PAGES.
  */
-function usePastOrders(from: number | undefined) {
+function usePastOrders(from: number | undefined, historyVersion: number) {
   const [fetchPage] = useLazyGetOrderPageQuery(),
     [orders, setOrders] = useState<Order[]>([]),
     [loading, setLoading] = useState(false),
@@ -68,9 +67,9 @@ function usePastOrders(from: number | undefined) {
       setError("");
       const all: Order[] = [];
       try {
-        const first = await fetchPage({ page: 1, limit: PAGE_LIMIT }, true).unwrap();
+        const first = await fetchPage({ page: 1, limit: PAGE_LIMIT }, historyVersion === 0).unwrap();
         for (let page = first.totalPages, n = 0; page >= 1 && n < MAX_PAGES; page--, n++) {
-          const got = page === 1 ? first : await fetchPage({ page, limit: PAGE_LIMIT }, true).unwrap();
+          const got = page === 1 ? first : await fetchPage({ page, limit: PAGE_LIMIT }, historyVersion === 0).unwrap();
           all.push(...got.orders);
           const newest = Math.max(...got.orders.map(placed));
           if (from !== undefined && got.orders.length && newest < from - DAY) break;
@@ -85,7 +84,7 @@ function usePastOrders(from: number | undefined) {
     return () => {
       live = false;
     };
-  }, [from, fetchPage]);
+  }, [from, fetchPage, historyVersion]);
   return { orders, loading, error };
 }
 
@@ -94,15 +93,14 @@ export function useOrdersWorkspace() {
   const orders = useOrdersViewModel(),
     [tab, setTab] = useState<OrdersTab>("preparing"),
     [search, setSearch] = useState(""),
-    { ownRiders } = useRidersOwner(),
+    { ownRiders, trainDhabaRiders } = useRidersOwner(),
+    vendorConfirmsDelivery = ownRiders || (trainDhabaRiders && VENDOR_CONFIRMS_TRAINDHABA_DELIVERY),
     [chosen, setChosen] = useState<string | null>(null),
     // The date filter of the Past orders tab; null shows them all.
     [range, setRange] = useState<DateRange | null>(null),
     // Today's figures need the finished orders too, so they are read on every tab.
-    past = usePastOrders(tab === "past" ? range?.from : startOfToday()),
-    // Restaurants with their own riders see the delivery tab and never see
-    // a stale one (a TrainDhaba restaurant has no delivery to confirm).
-    activeTab: OrdersTab = tab === "delivery" && !ownRiders ? "preparing" : tab;
+    past = usePastOrders(tab === "past" ? range?.from : startOfToday(), orders.historyVersion),
+    activeTab: OrdersTab = tab === "delivery" && !vendorConfirmsDelivery ? "preparing" : tab;
   // The live list wins: it is polled, so its statuses are the newest.
   const known = useMemo(() => {
     const live = new Set(orders.orders.map((o) => o.id));
@@ -111,8 +109,7 @@ export function useOrdersWorkspace() {
   const inTab = (t: OrdersTab) =>
     (t === "past" ? known : orders.orders)
       .filter((o) =>
-        // With own riders an order out for delivery waits in its own tab, not in Past.
-        t === "past" && ownRiders && o.state === "HandedOver"
+        t === "past" && vendorConfirmsDelivery && o.state === "HandedOver"
           ? false
           : tabStates[t].includes(o.state),
       )
@@ -167,7 +164,7 @@ export function useOrdersWorkspace() {
   return {
     ...orders,
     tab: activeTab,
-    ownRiders,
+    vendorConfirmsDelivery,
     setTab: (next: OrdersTab) => {
       setTab(next);
       setChosen(null);

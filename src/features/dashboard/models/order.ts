@@ -1,9 +1,8 @@
 /**
  * New → Preparing (accepted) → Ready (food ready for the rider) → HandedOver
  * (picked up by the rider) → Delivered; Rejected is a cancelled order. With
- * TrainDhaba riders the restaurant stops at Ready: the rider updates the rest
- * from the rider app. With its own riders the restaurant also confirms the
- * delivery: Delivered, or NotDelivered with a reason.
+ * TrainDhaba riders, the vendor temporarily records handover and delivery
+ * until the rider app takes over. Vendors with their own riders record both.
  */
 export type OrderStatus =
   | "New"

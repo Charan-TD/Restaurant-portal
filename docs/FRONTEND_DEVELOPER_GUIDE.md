@@ -269,8 +269,8 @@ Reads the approval for the remembered registration id. No id → `/login`. HTTP 
 ### 5.6 Dashboard (`/dashboard`) and Manage Orders (`/orders`)
 - **Purpose:** live work queue. A tab per stage: New, Preparing, Ready, Out for delivery, Delivered, Rejected; list left, open order right.
 - **Files:** `dashboard/views/DashboardView.tsx`, `components/{LiveOrders,OrderCard,OrderDetailsDialog,RevenueChart,TodayOverview}.tsx`, `orders/views/OrdersView.tsx`, `orders/components/{OrderList,OrderDetail}.tsx`.
-- **Status flow:** `New → Preparing → Ready → HandedOver → Delivered`; `Rejected` = cancelled. With TrainDhaba riders the restaurant stops at Ready.
-- **Interactions:** accept/reject, mark ready, "Handed to the rider" (own riders), print kitchen ticket (opens a print window), search, live countdown timers.
+- **Status flow:** `New → Preparing → Ready → HandedOver → Delivered`; `Rejected` = cancelled. With own riders, the restaurant assigns a rider when marking food ready, records handover, and confirms delivery. During rider app testing, TrainDhaba vendors record handover and confirm out-for-delivery orders in **Mark delivery**. When riders can update pickup and delivery in their app, set `NEXT_PUBLIC_VENDOR_CONFIRMS_TRAINDHABA_DELIVERY=false` and rebuild the portal. TrainDhaba vendors then stop at Ready for regular and group orders, and the portal polls for rider updates.
+- **Interactions:** accept/reject, mark ready, "Handed to the rider" (own riders and TrainDhaba testing), print kitchen ticket (opens a print window), search, live countdown timers.
 - **API:** `orders`, `updateOrder` (`{id}` placeholder), RTK polling every 30 s (orders) and 60 s (all orders, insights).
 - **Setup state:** an approved but not-live restaurant sees the "go live" setup checklist here.
 

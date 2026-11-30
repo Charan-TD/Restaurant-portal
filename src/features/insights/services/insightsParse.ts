@@ -1,5 +1,6 @@
 import type {
   EarningsDetails,
+  CustomerOrderDetail,
   EarningsItem,
   InsightList,
   InsightOrderDetail,
@@ -76,6 +77,7 @@ export function parseMetrics(body: unknown): InsightsMetrics {
     payout: num(
       asRow(model === "own" ? m.your_earnings : m.final_settled).amount,
     ),
+    restaurantTotal: m.restaurant_total ? num(asRow(m.restaurant_total).amount) : undefined,
   };
 }
 
@@ -132,8 +134,18 @@ export function parseSettlement(body: unknown): SettlementBreakdown {
     prepaid: settlementPayment(breakdown.prepaid),
     undelivered: { orders: num(undelivered.order_count), amount: num(undelivered.amount) },
     deliveredValue: num(d.delivered_sale_value),
-    fee: num(d.traindhaba_fee),
-    earnings: num(d.your_earnings),
+    restaurantTotal: num(asRow(d.restaurant_total).amount),
+    earnings: num(asRow(d.restaurant_total).amount ?? d.your_earnings),
+    // The settlement endpoint calls TrainDhaba's share a commission. Keep
+    // compatibility with older responses that expose it as a balance; when
+    // neither field is present, derive the share from the two totals.
+    traindhabaBalance: num(
+      d.traindhaba_balance ??
+        d.traindhaba_commission ??
+        (d.total_sale_value != null && asRow(d.restaurant_total).amount != null
+          ? Number(d.total_sale_value) - Number(asRow(d.restaurant_total).amount)
+          : 0),
+    ),
   };
 }
 
@@ -248,7 +260,7 @@ export function parseOrder(body: unknown, id: string): InsightOrderDetail {
         earning: num(r.restaurant_earning),
       };
     }),
-    orderValue: num(pay.order_value),
+    orderValue: maybeNum(pay.order_value),
     payment: payment(pay.payment),
     rider: text(asRow(pay.rider).name),
     fee: num(pay.traindhaba_fee),
@@ -261,3 +273,47 @@ export function parseOrder(body: unknown, id: string): InsightOrderDetail {
   };
 }
 
+
+export function parseCustomerOrder(body: unknown, id: string): CustomerOrderDetail {
+  const d = dataOf(body),
+    who = asRow(d.passenger_details),
+    train = asRow(who.train),
+    station = asRow(who.delivery_station),
+    pay = asRow(d.payment_and_earnings),
+    items = Array.isArray(d.items) ? d.items : [],
+    timeline = Array.isArray(d.order_timeline) ? d.order_timeline : [],
+    stationName = text(station.name),
+    code = text(station.code);
+  return {
+    customer: true,
+    id: text(d.ord_id) ?? id,
+    status: outcome(d.status) ?? "UNDELIVERED",
+    at: text(d.date_time) ?? "",
+    passenger: { name: text(who.name), phone: text(who.phone) },
+    train: [text(train.number), text(train.name)].filter(Boolean).join(" ") || null,
+    coach: text(who.coach),
+    seat: text(who.seat),
+    deliveryStation: stationName ? (code ? `${stationName} (${code})` : stationName) : code,
+    items: items.map((i) => {
+      const r = asRow(i);
+      return {
+        name: text(r.item_name) ?? "Item",
+        quantity: num(r.quantity),
+        category: text(r.category_name),
+        quantityType: text(r.quantity_type),
+        addOns: (Array.isArray(r.addon) ? r.addon : []).map((a) => ({
+          name: text(asRow(a).name) ?? "Add-on",
+          quantity: num(asRow(a).qty) || 1,
+        })),
+      };
+    }),
+    total: maybeNum(pay.total),
+    payment: payment(pay.payment),
+    rider: text(asRow(pay.rider).name),
+    timeline: timeline.map((t) => ({
+      event: text(asRow(t).event) ?? "",
+      label: text(asRow(t).label) ?? "",
+      at: text(asRow(t).timestamp) ?? "",
+    })),
+  };
+}

@@ -12,9 +12,11 @@ import {
   DialogContentText,
   DialogTitle,
   Drawer,
+  IconButton, Menu, MenuItem,
   Typography,
 } from "@mui/material";
 import AddOutlined from "@mui/icons-material/AddOutlined";
+import MoreVert from "@mui/icons-material/MoreVert";
 import EditOutlined from "@mui/icons-material/EditOutlined";
 import CheckBoxOutlineBlank from "@mui/icons-material/CheckBoxOutlineBlank";
 import CheckBox from "@mui/icons-material/CheckBox";
@@ -26,7 +28,6 @@ import ExpandMoreRounded from "@mui/icons-material/ExpandMoreRounded";
 import { cardSx, tokens, tokenScopeSx } from "@/core/theme/tokens";
 import { CommonButton } from "@/shared/components/actions/CommonButton";
 import { CommonTextField } from "@/shared/components/form/CommonTextField";
-import { ToggleSwitch } from "@/shared/components/form/ToggleSwitch";
 import { ScreenSurface } from "@/shared/components/layout/ScreenSurface";
 import { EditCategoryDrawer } from "../components/EditCategoryDrawer";
 import type { MenuItem } from "../models/menuItem";
@@ -73,6 +74,7 @@ export function MenuItemsView({
     [subPicked, setSubPicked] = useState<string | null>(null),
     [outOnly, setOutOnly] = useState(false),
     [editing, setEditing] = useState(false),
+    [categoryAnchor, setCategoryAnchor] = useState<HTMLElement | null>(null),
     [importAnchor, setImportAnchor] = useState<HTMLElement | null>(null),
     [pinning, setPinning] = useState(false),
     total = vm.items.length,
@@ -275,31 +277,10 @@ export function MenuItemsView({
                     >
                       {summary}
                     </Typography>
-                    {!broad && category && (
-                      <>
-                        <ButtonBase
-                          onClick={() => setEditing(true)}
-                          sx={{ gap: 0.5, fontSize: 14, fontWeight: 600, color: tokens.color.link }}
-                        >
-                          <EditOutlined sx={{ fontSize: 16 }} />
-                          Edit
-                        </ButtonBase>
-                        {category.id && (
-                          <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-                            <ToggleSwitch
-                              checked={category.active}
-                              onChange={(e) =>
-                                void vm.setCategoryActive(category.id!, e.target.checked, category.name)
-                              }
-                              slotProps={{ input: { "aria-label": `${category.name} on` } }}
-                            />
-                            <Typography sx={{ fontSize: 14, fontWeight: 600, color: category.active ? tokens.color.success : tokens.color.textMuted }}>
-                              {category.active ? "Category on" : "Category off"}
-                            </Typography>
-                          </Box>
-                        )}
-                      </>
-                    )}
+                    {!broad && category && <>
+                      <IconButton aria-label={`More actions for ${category.name}`} aria-haspopup="menu" aria-expanded={!!categoryAnchor} onClick={e => setCategoryAnchor(e.currentTarget)}><MoreVert /></IconButton>
+                      <Menu anchorEl={categoryAnchor} open={!!categoryAnchor} onClose={() => setCategoryAnchor(null)}><MenuItem onClick={() => { setCategoryAnchor(null); setEditing(true); }}><EditOutlined sx={{ mr: 1.5 }} />Edit category</MenuItem>{category.id && <MenuItem disabled={vm.savingCategory} sx={{ color: category.active ? tokens.color.error : tokens.color.success }} onClick={() => { setCategoryAnchor(null); void vm.setCategoryActive(category.id!, !category.active, category.name); }}>{category.active ? "Mark as out of stock" : "Mark as in stock"}</MenuItem>}</Menu>
+                    </>}
                   </Box>
                   {total === 0 ? (
                     <Box

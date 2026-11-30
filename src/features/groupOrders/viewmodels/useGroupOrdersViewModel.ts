@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
-import { DEMO_MODE } from "@/core/constants/config";
+import { DEMO_MODE, VENDOR_CONFIRMS_TRAINDHABA_DELIVERY } from "@/core/constants/config";
 import { useToast } from "@/core/providers/ToastProvider";
 import { errorMessage } from "@/shared/utils/errors";
 import {
@@ -69,6 +69,11 @@ export function useGroupOrdersViewModel() {
     status: string,
     rider?: PickedRider,
   ): Promise<boolean> {
+    if (
+      trainDhabaRiders &&
+      !VENDOR_CONFIRMS_TRAINDHABA_DELIVERY &&
+      (status === "OUT_FOR_DELIVERY" || status === "DELIVERED")
+    ) return false;
     setActionError("");
     if (!id) {
       setActionError(

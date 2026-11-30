@@ -23,6 +23,7 @@ function toOffer(raw: unknown): Offer {
     status = String(row.status ?? "").toLowerCase();
   return {
     id: String(row.id ?? ""),
+    code: typeof row.offer_code === "string" ? row.offer_code : undefined,
     form: offerToForm(row),
     status: STATUSES.includes(status as OfferStatus) ? (status as OfferStatus) : "ended",
     active: row.is_active !== false,

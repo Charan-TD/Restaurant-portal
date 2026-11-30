@@ -48,7 +48,7 @@ export function ImportCheckStep({ vm }: { vm: OwnFileImport }) {
         <Box component="table" sx={{ width: "100%", minWidth: 1200, borderCollapse: "collapse", "& td": { p: 1.25, fontSize: 13, verticalAlign: "top", borderTop: `1px solid ${tokens.color.borderSubtle}` } }}>
           <thead>
             <tr style={{ background: tokens.color.sunken }}>
-              {["Source", "Name", "Price", "Category / subcategory", "Prep / availability", "Sizes → customer pays", "Discount", "Add-ons", "Food", "Photo"].map((h) => (
+              {["Source", "Name", "Price", "Category / subcategory", "Availability", "Sizes → customer pays", "Discount", "Add-ons", "Food", "Photo"].map((h) => (
                 <th key={h} style={th}>{h}</th>
               ))}
             </tr>
@@ -67,7 +67,7 @@ export function ImportCheckStep({ vm }: { vm: OwnFileImport }) {
                   </td>
                   <td>{item.price ?? "—"}</td>
                   <td>{[item.category, item.subCategory].filter(Boolean).join(" / ") || "—"}</td>
-                  <td>{item.prepMinutes ?? "—"} min · {item.available ? "In stock" : "Out of stock"}</td>
+                  <td>{item.available ? "In stock" : "Out of stock"}</td>
                   <td>
                     {item.sizes.length
                       ? item.sizes.map((s) => (

@@ -31,6 +31,7 @@ export const emptyOfferForm = (): OfferForm => ({
 /** An offer as the server stores it. */
 export interface Offer {
   id: string;
+  code?: string;
   form: OfferForm;
   status: OfferStatus;
   /** False while the owner has it paused. */
