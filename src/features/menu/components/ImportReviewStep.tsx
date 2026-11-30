@@ -220,7 +220,7 @@ export function ImportReviewStep({ vm }: { vm: OwnFileImport }) {
                           <TextField size="small" type="number" value={item.price ?? ""} title={why("price")} error={has("price")} onChange={(e) => vm.editItem(item.id, { price: e.target.value === "" ? null : Number(e.target.value) })} sx={{ ...cellSx(has("price")), width: 100 }} />
                         </td>
                         <td>
-                          <TextField select size="small" value={item.foodType ?? ""} onChange={(e) => vm.editItem(item.id, { foodType: (e.target.value || null) as ImportFoodType | null })} slotProps={{ select: { native: true } }}><option value="">Choose</option>{foodOptions.map((v) => <option key={v} value={v}>{v}</option>)}</TextField>
+                          <TextField select size="small" value={item.foodType ?? ""} onChange={(e) => vm.editItem(item.id, { foodType: (e.target.value || undefined) as ImportFoodType | undefined })} slotProps={{ select: { native: true } }}><option value="">Choose</option>{foodOptions.map((v) => <option key={v} value={v}>{v}</option>)}</TextField>
                           {has("foodType") && <Box component="span" sx={{ display: "block", fontSize: 11, color: tokens.color.error }}>Required</Box>}
                         </td>
                         <td>

@@ -12,7 +12,7 @@ import {
   DialogContentText,
   DialogTitle,
   Drawer,
-  IconButton, Menu, MenuItem,
+  IconButton, Menu, MenuItem as MuiMenuItem,
   Typography,
 } from "@mui/material";
 import AddOutlined from "@mui/icons-material/AddOutlined";
@@ -279,7 +279,7 @@ export function MenuItemsView({
                     </Typography>
                     {!broad && category && <>
                       <IconButton aria-label={`More actions for ${category.name}`} aria-haspopup="menu" aria-expanded={!!categoryAnchor} onClick={e => setCategoryAnchor(e.currentTarget)}><MoreVert /></IconButton>
-                      <Menu anchorEl={categoryAnchor} open={!!categoryAnchor} onClose={() => setCategoryAnchor(null)}><MenuItem onClick={() => { setCategoryAnchor(null); setEditing(true); }}><EditOutlined sx={{ mr: 1.5 }} />Edit category</MenuItem>{category.id && <MenuItem disabled={vm.savingCategory} sx={{ color: category.active ? tokens.color.error : tokens.color.success }} onClick={() => { setCategoryAnchor(null); void vm.setCategoryActive(category.id!, !category.active, category.name); }}>{category.active ? "Mark as out of stock" : "Mark as in stock"}</MenuItem>}</Menu>
+                      <Menu anchorEl={categoryAnchor} open={!!categoryAnchor} onClose={() => setCategoryAnchor(null)}><MuiMenuItem onClick={() => { setCategoryAnchor(null); setEditing(true); }}><EditOutlined sx={{ mr: 1.5 }} />Edit category</MuiMenuItem>{category.id && <MuiMenuItem disabled={vm.savingCategory} sx={{ color: category.active ? tokens.color.error : tokens.color.success }} onClick={() => { setCategoryAnchor(null); void vm.setCategoryActive(category.id!, !category.active, category.name); }}>{category.active ? "Mark as out of stock" : "Mark as in stock"}</MuiMenuItem>}</Menu>
                     </>}
                   </Box>
                   {total === 0 ? (
