@@ -138,7 +138,6 @@ export function ItemDetailsDialog({
           <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" }, gap: 1.5 }}>
             <CommonTextField size="small" label="Category" value={draft.category} onChange={(e) => patch({ category: e.target.value })} slotProps={{ htmlInput: { list: "item-dialog-categories" } }} />
             <CommonTextField size="small" label="Subcategory" value={draft.subCategory} onChange={(e) => patch({ subCategory: e.target.value })} />
-            <CommonTextField size="small" type="number" label="Preparation time (minutes)" value={draft.prepMinutes ?? ""} onChange={(e) => patch({ prepMinutes: e.target.value === "" ? null : Number(e.target.value) })} />
             <CommonTextField select size="small" label="Food served" value={draft.foodType} onChange={(e) => patch({ foodType: e.target.value as ImportFoodType, foodTypeText: "" })} slotProps={native}>
               <option value="">{draft.foodTypeText ? `“${draft.foodTypeText}”?` : "Choose"}</option>
               {foodOptions.map((f) => <option key={f}>{f}</option>)}

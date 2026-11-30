@@ -30,7 +30,6 @@ import AddOutlined from "@mui/icons-material/AddOutlined";
 import EditOutlined from "@mui/icons-material/EditOutlined";
 import CloseOutlined from "@mui/icons-material/CloseOutlined";
 import CameraAltOutlined from "@mui/icons-material/CameraAltOutlined";
-import RemoveOutlined from "@mui/icons-material/RemoveOutlined";
 import { tokens } from "@/core/theme/tokens";
 import { FoodTypeMark } from "@/shared/components/feedback/FoodTypeMark";
 import { CommonButton } from "@/shared/components/actions/CommonButton";
@@ -1206,7 +1205,6 @@ function PhotoTile({
   );
 }
 
-const PREP_STEP = 5;
 const SECTION_TITLE = { fontSize: 16, fontWeight: 700, mb: 1.5 } as const;
 
 export function MenuItemFormView({
@@ -1468,58 +1466,6 @@ export function MenuItemFormView({
                   )}
                 </Box>
               )}
-            />
-            <Controller
-              control={control}
-              name="preparationMinutes"
-              render={({ field, fieldState }) => {
-                const minutes = field.value ?? 15,
-                  set = (next: number) =>
-                    field.onChange(Math.min(240, Math.max(PREP_STEP, next)));
-                return (
-                  <Box>
-                    <Typography sx={SECTION_TITLE}>Prep time</Typography>
-                    <Box sx={{ display: "flex", alignItems: "center", gap: 2 }}>
-                      <Box
-                        sx={{
-                          display: "inline-flex",
-                          alignItems: "center",
-                          height: 44,
-                          borderRadius: tokens.radius.input,
-                          border: `1.5px solid ${tokens.color.borderInput}`,
-                        }}
-                      >
-                        <IconButton
-                          aria-label="Less prep time"
-                          onClick={() => set(minutes - PREP_STEP)}
-                        >
-                          <RemoveOutlined fontSize="small" />
-                        </IconButton>
-                        <Typography
-                          sx={{ minWidth: 64, textAlign: "center", fontWeight: 600 }}
-                        >
-                          {minutes} min
-                        </Typography>
-                        <IconButton
-                          aria-label="More prep time"
-                          onClick={() => set(minutes + PREP_STEP)}
-                        >
-                          <AddOutlined fontSize="small" />
-                        </IconButton>
-                      </Box>
-                      <Typography
-                        sx={{ flex: 1, fontSize: 13, color: tokens.color.textMuted }}
-                      >
-                        Time to cook and pack one order. We use it to tell the
-                        rider when to pick up.
-                      </Typography>
-                    </Box>
-                    {fieldState.error && (
-                      <FormHelperText error>{fieldState.error.message}</FormHelperText>
-                    )}
-                  </Box>
-                );
-              }}
             />
             <Controller
               control={control}

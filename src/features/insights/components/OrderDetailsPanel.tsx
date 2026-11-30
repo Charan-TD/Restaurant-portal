@@ -4,7 +4,8 @@ import { Box, ButtonBase, Drawer, IconButton, Typography } from "@mui/material";
 import CloseRounded from "@mui/icons-material/CloseRounded";
 import { tokens } from "@/core/theme/tokens";
 import { formatRupees } from "@/shared/utils/format";
-import { useGetInsightOrderQuery } from "../services/insightsApi";
+import type { DetailKind } from "../models/orderDetails";
+import { useGetInsightCustomerOrderQuery, useGetInsightOrderQuery } from "../services/insightsApi";
 import { Notice, errorText } from "./SettlementParts";
 
 const ZONE = "Asia/Kolkata",
@@ -66,10 +67,26 @@ function Pill({ children, fg, bg }: { children: ReactNode; fg: string; bg: strin
 /**
  * One order in full, in a panel from the right: passenger and train, items,
  * payment and earnings, and the timeline the server has timestamps for.
+ * Total orders reads the restaurant's own figures (order value, fee, earnings);
+ * the other cards (Total sale value, COD, Prepaid, Undelivered) read the
+ * customer-price order, which has the customer's total and no earnings.
  * Report an issue and Download invoice do nothing yet.
  */
-export function OrderDetailsPanel({ orderId, onClose }: { orderId: string | null; onClose: () => void }) {
-  const { data: d, error } = useGetInsightOrderQuery(orderId ?? "", { skip: !orderId }),
+export function OrderDetailsPanel({
+  orderId,
+  kind,
+  onClose,
+}: {
+  orderId: string | null;
+  kind: DetailKind;
+  onClose: () => void;
+}) {
+  const customerView = kind !== "total-orders",
+    restaurant = useGetInsightOrderQuery(orderId ?? "", { skip: !orderId || customerView }),
+    customer = useGetInsightCustomerOrderQuery(orderId ?? "", { skip: !orderId || !customerView }),
+    query = customerView ? customer : restaurant,
+    d = query.data,
+    error = query.error,
     delivered = d?.status === "DELIVERED";
   return (
     <Drawer
@@ -123,16 +140,30 @@ export function OrderDetailsPanel({ orderId, onClose }: { orderId: string | null
             </Section>
             <Section title="ITEMS">
               {d.items.map((item, i) => (
-                <Box key={`${item.name}-${i}`} sx={{ display: "flex", alignItems: "center", gap: 1, py: 0.5, fontSize: 13 }}>
-                  <Box component="span" sx={{ flex: 1 }}>
-                    {item.name} × {item.quantity}
+                <Box key={`${item.name}-${i}`} sx={{ py: 0.5, fontSize: 13 }}>
+                  <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+                    <Box component="span" sx={{ flex: 1 }}>
+                      {item.name} × {item.quantity}
+                      {"quantityType" in item && item.quantityType && (
+                        <Box component="span" sx={{ color: tokens.color.textMuted }}> · {item.quantityType}</Box>
+                      )}
+                    </Box>
+                    {"price" in item && <b>{formatRupees(item.price)}</b>}
                   </Box>
-                  <b>{formatRupees(item.price)}</b>
+                  {"addOns" in item && (item.category || item.addOns.length > 0) && (
+                    <Typography sx={{ fontSize: 12, color: tokens.color.textMuted }}>
+                      {[item.category, ...item.addOns.map((a) => `+ ${a.name}${a.quantity > 1 ? ` × ${a.quantity}` : ""}`)]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </Typography>
+                  )}
                 </Box>
               ))}
             </Section>
-            <Section title="PAYMENT & EARNINGS">
-              <Line label="Order value">{formatRupees(d.orderValue)}</Line>
+            <Section title={"customer" in d ? "PAYMENT" : "PAYMENT & EARNINGS"}>
+              <Line label={"customer" in d ? "Order total" : "Order value"}>
+                {"customer" in d ? (d.total == null ? dash : formatRupees(d.total)) : d.orderValue == null ? dash : formatRupees(d.orderValue)}
+              </Line>
               <Line label="Payment">
                 {d.payment === "COD" ? (
                   <Pill fg="#8a5a00" bg="#fff4d6">
@@ -147,12 +178,16 @@ export function OrderDetailsPanel({ orderId, onClose }: { orderId: string | null
                 )}
               </Line>
               {d.rider && <Line label="Rider">{d.rider}</Line>}
-              <Line label="TrainDhaba fee">{d.fee ? `−${formatRupees(d.fee)}` : dash}</Line>
-              <Line label="Your earning" rule>
-                <Box component="span" sx={{ color: delivered ? tokens.color.success : tokens.color.textMuted }}>
-                  {delivered ? formatRupees(d.earning) : "Not paid"}
-                </Box>
-              </Line>
+              {!("customer" in d) && (
+                <>
+                  <Line label="TrainDhaba fee">{d.fee ? `−${formatRupees(d.fee)}` : dash}</Line>
+                  <Line label="Your earning" rule>
+                    <Box component="span" sx={{ color: delivered ? tokens.color.success : tokens.color.textMuted }}>
+                      {delivered ? formatRupees(d.earning) : "Not paid"}
+                    </Box>
+                  </Line>
+                </>
+              )}
             </Section>
             <Section title="ORDER TIMELINE">
               {d.timeline.map((step, i) => (

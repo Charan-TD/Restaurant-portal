@@ -1,5 +1,8 @@
 /** Demo mode only when asked for; a missing variable means the real API. */
 export const DEMO_MODE = process.env.NEXT_PUBLIC_DEMO_MODE === "true";
+/** Disable when TrainDhaba riders can record pickup and delivery in their app. */
+export const VENDOR_CONFIRMS_TRAINDHABA_DELIVERY =
+  process.env.NEXT_PUBLIC_VENDOR_CONFIRMS_TRAINDHABA_DELIVERY !== "false";
 /**
  * The API server. Set NEXT_PUBLIC_API_BASE_URL to point a deploy at another
  * one; it falls back to the dev server so a build never has no API at all.

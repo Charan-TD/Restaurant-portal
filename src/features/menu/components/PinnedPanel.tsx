@@ -7,11 +7,10 @@ import PushPinOutlined from "@mui/icons-material/PushPinOutlined";
 import { cardSx, tokens } from "@/core/theme/tokens";
 import { CommonButton } from "@/shared/components/actions/CommonButton";
 import { FoodTypeMark } from "@/shared/components/feedback/FoodTypeMark";
-import { ToggleSwitch } from "@/shared/components/form/ToggleSwitch";
 import { moveBefore } from "../models/menuPins";
 import type { MenuItem } from "../models/menuItem";
 import { MenuItemThumb } from "./MenuItemThumb";
-import { PriceValue } from "./MenuItemRow";
+import { PriceValue, ItemActions } from "./MenuItemRow";
 
 /**
  * Pinned items: the dishes shown at the top of the menu for passengers, so
@@ -160,27 +159,7 @@ export function PinnedPanel({
                   </Typography>
                 </Box>
               </Box>
-              <Box sx={{ display: "flex", alignItems: "center", gap: 1, minWidth: 130 }}>
-                <ToggleSwitch
-                  checked={item.available}
-                  disabled={isSaving(item.id)}
-                  onChange={(_, checked) => onAvailable(item, checked)}
-                  slotProps={{
-                    input: {
-                      "aria-label": `${item.name} is ${item.available ? "in" : "out of"} stock`,
-                    },
-                  }}
-                />
-                <Typography
-                  sx={{
-                    fontSize: 13,
-                    whiteSpace: "nowrap",
-                    color: item.available ? tokens.color.success : tokens.color.textMuted,
-                  }}
-                >
-                  {item.available ? "In stock" : "Out of stock"}
-                </Typography>
-              </Box>
+              <ItemActions item={item} saving={isSaving(item.id)} onAvailable={(available) => onAvailable(item, available)} />
               <CommonButton variant="outlined" onClick={() => onRemove(item)}>
                 Remove
               </CommonButton>

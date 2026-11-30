@@ -244,12 +244,6 @@ export function validateItem(item: DraftItem): ImportIssue[] {
   else if (!decimals(item.price)) add("price", "Price can have at most 2 decimals.");
   if (!item.foodType)
     add("foodType", "Choose Veg, Non-veg or Egg.");
-  if (
-    item.prepMinutes === null ||
-    !Number.isInteger(item.prepMinutes) ||
-    item.prepMinutes <= 0
-  )
-    add("prepMinutes", "Prep time must be a whole number of minutes.");
   if (item.discountType === "percent" && (item.discPercent < 0 || item.discPercent > 100))
     add("discount", "Discount must be between 0 and 100%.");
   if (item.discountType === "flat") {

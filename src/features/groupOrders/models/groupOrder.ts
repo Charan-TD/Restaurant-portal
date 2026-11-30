@@ -105,8 +105,9 @@ export const orderValue = (order: GroupOrder) =>
   order.total ?? order.items.reduce((sum, item) => sum + (item.amount ?? 0), 0);
 
 /** The screen's tabs and the statuses each holds. */
-export type GroupOrderTab = "upcoming" | "preparing" | "completed";
-const preparing = ["PREPARING", "READY", "OUT_FOR_DELIVERY"],
+export type GroupOrderTab = "upcoming" | "preparing" | "ready" | "completed";
+const preparing = ["PREPARING"],
+  ready = ["READY", "OUT_FOR_DELIVERY"],
   completed = ["DELIVERED", "REJECTED", "FAILED"];
 /** A status no tab knows (e.g. an older admin status) counts as upcoming rather than disappearing. */
 export const tabOf = (status: string): GroupOrderTab =>
@@ -114,6 +115,8 @@ export const tabOf = (status: string): GroupOrderTab =>
     ? "completed"
     : preparing.includes(status)
       ? "preparing"
+      : ready.includes(status)
+        ? "ready"
       : "upcoming";
 
 /** Sample orders for demo mode, timed around now so every state can be seen. */

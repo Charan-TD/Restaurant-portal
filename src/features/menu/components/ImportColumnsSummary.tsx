@@ -5,7 +5,7 @@ import { importFieldLabels, type ImportField } from "../import/types";
 import type { OwnFileImport } from "../viewmodels/useOwnFileImportViewModel";
 
 /** Details every dish must have; when no column holds one, the vendor fills it in on the dishes. */
-const required: ImportField[] = ["name", "price", "category", "prepMinutes", "foodType"];
+const required: ImportField[] = ["name", "price", "category", "foodType"];
 
 /**
  * Which column each detail was read from, shown above the dishes instead of a
@@ -45,7 +45,7 @@ export function ImportColumnsSummary({ vm }: { vm: OwnFileImport }) {
         <b>Read from your file: </b>
         {columns.found.length || sizesFound
           ? [
-              ...columns.found.map((c) => `${importFieldLabels[c.field]} ← ${c.column}`),
+              ...columns.found.filter((c) => c.field !== "prepMinutes").map((c) => `${importFieldLabels[c.field]} ← ${c.column}`),
               ...(sizesFound ? [`Sizes ← ${columns.sizes.join(", ")}`] : []),
             ].join(" · ")
           : "nothing could be matched."}

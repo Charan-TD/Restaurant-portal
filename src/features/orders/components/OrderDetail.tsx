@@ -176,7 +176,7 @@ export function OrderDetail({ ws, now }: { ws: OrdersWorkspace; now: number }) {
                 bgcolor: tone?.bg ?? tokens.color.muted,
               }}
             >
-              {order.state === "HandedOver" && own ? "Confirm delivery" : stateLabel[order.state]}
+              {order.state === "HandedOver" && ws.vendorConfirmsDelivery ? "Confirm delivery" : stateLabel[order.state]}
             </Box>
           </Box>
           <Typography sx={{ fontSize: 12, color: tokens.color.textMuted }}>
@@ -363,7 +363,7 @@ export function OrderDetail({ ws, now }: { ws: OrdersWorkspace; now: number }) {
             >
               Handed over{rider ? ` to ${rider.name.split(/\s+/)[0]}` : ""}
             </ButtonBase>
-          ) : (
+          ) : ws.vendorConfirmsDelivery ? (
             // TEMPORARY: with no rider app yet, the owner records the
             // handover to the TrainDhaba rider and, below, the delivery.
             <ButtonBase
@@ -373,7 +373,7 @@ export function OrderDetail({ ws, now }: { ws: OrdersWorkspace; now: number }) {
             >
               Handed to TrainDhaba rider
             </ButtonBase>
-          )}
+          ) : null}
         </>
       )}
       {order.state === "NotDelivered" && order.undeliveredReason && (
@@ -384,7 +384,7 @@ export function OrderDetail({ ws, now }: { ws: OrdersWorkspace; now: number }) {
           note={order.undeliveredReason}
         />
       )}
-      {order.state === "HandedOver" && !own && (
+      {order.state === "HandedOver" && !own && ws.vendorConfirmsDelivery && (
         <>
           <Bar
             sx={{ bgcolor: tokens.color.successBg, borderColor: "#cfe8da" }}
@@ -447,7 +447,7 @@ export function OrderDetail({ ws, now }: { ws: OrdersWorkspace; now: number }) {
           />
         </>
       )}
-      {order.state === "HandedOver" && own && (
+      {order.state === "HandedOver" && own && ws.vendorConfirmsDelivery && (
         <>
           <Typography sx={{ fontSize: 13, fontWeight: 700 }}>Was this order delivered?</Typography>
           <Box sx={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 1.5 }}>

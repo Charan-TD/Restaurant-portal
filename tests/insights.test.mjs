@@ -5,7 +5,7 @@ import ts from 'typescript';
 // Compile only the pure parser, as menuItem.test.mjs does.
 const source=await readFile(new URL('../src/features/insights/services/insightsParse.ts',import.meta.url),'utf8');
 const code=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText;
-const {parseMetrics,parseEarnings,parseSettlement,parseDistribution,parseList,parseOrder}=await import(`data:text/javascript;base64,${Buffer.from(code).toString('base64')}`);
+const {parseMetrics,parseEarnings,parseSettlement,parseDistribution,parseList,parseOrder,parseCustomerOrder}=await import(`data:text/javascript;base64,${Buffer.from(code).toString('base64')}`);
 const ok=(data)=>({success:true,data});
 // The server's own examples, one per rider model.
 const OWN_METRICS=ok({period:'7d',metrics:{total_orders:{value:305,change_percentage:6.6},total_sale_value:{amount:'71860.00',change_percentage:8.4},undelivered:{count:7,amount:'1660.00',percentage:2.3},cod:{amount:'29200.00',order_count:124,order_percentage:40.66},prepaid:{amount:'42660.00',order_count:181,order_percentage:59.34},your_earnings:{amount:'40084.20'}}});
@@ -50,11 +50,11 @@ test('earnings: TrainDhaba riders carry final settled and no COD or prepaid',()=
   assert.equal(e.total.final,400);
 });
 test('settlement breakdown: the payment split exists only for own riders',()=>{
-  const own=parseSettlement(ok({period:'7d',total_orders:305,total_sale_value:'71860.00',payment_breakdown:{cod:{order_count:124,amount:'29200.00'},prepaid:{order_count:181,amount:'42660.00'}},undelivered:{order_count:7,amount:'1660.00'},delivered_sale_value:'70200.00',traindhaba_fee:'30115.80',your_earnings:'40084.20'}));
+  const own=parseSettlement(ok({period:'7d',total_orders:305,total_sale_value:'71860.00',payment_breakdown:{cod:{order_count:124,amount:'29200.00'},prepaid:{order_count:181,amount:'42660.00'}},undelivered:{order_count:7,amount:'1660.00'},delivered_sale_value:'70200.00',restaurant_total:{amount:"40084.20"},traindhaba_balance:"31775.80"}));
   assert.equal(own.model,'own');
   assert.deepEqual(own.cod,{orders:124,amount:29200});
-  assert.equal(own.fee,30115.8);
-  const td=parseSettlement(ok({period:'7d',total_orders:305,total_sale_value:'71860.00',undelivered:{order_count:7,amount:'1660.00'},delivered_sale_value:'70200.00',traindhaba_fee:'30115.80',your_earnings:'40084.20'}));
+  assert.equal(own.traindhabaBalance,31775.8);
+  const td=parseSettlement(ok({period:'7d',total_orders:305,total_sale_value:'71860.00',undelivered:{order_count:7,amount:'1660.00'},delivered_sale_value:'70200.00',restaurant_total:{amount:"40084.20"},traindhaba_balance:"31775.80"}));
   assert.equal(td.model,'traindhaba');
   assert.equal(td.cod,undefined);
   assert.equal(td.undelivered.orders,7);
@@ -106,4 +106,20 @@ test('order details: delivered keeps earnings, undelivered is not paid',()=>{
   assert.equal(u.status,'UNDELIVERED');
   assert.equal(u.rider,null);
   assert.equal(u.earning,0);
+});
+test('the customer-price order has the customer total, add-ons and no earnings',()=>{
+  const d=parseCustomerOrder(ok({ord_id:'ORD-ABCD1234',status:'DELIVERED',date_time:'2026-11-20T14:46:48.188+05:30',passenger_details:{name:'Asha',phone:'9876543210',train:{number:'12723',name:'Telangana Express'},coach:'S3',seat:'46',delivery_station:{name:'Vijayawada Junction',code:'BZA'}},items:[{item_name:'Veg Biryani',quantity:1,category_name:'Meals',quantity_type:null,addon:[{name:'Raita',qty:2}]}],payment_and_earnings:{total:'180.00',payment:'COD',rider:{name:'Ravi'}},order_timeline:[{event:'ORDER_PLACED',label:'Order placed',timestamp:'2026-11-20T14:46:48.188+05:30'}]}),'X');
+  assert.equal(d.customer,true);
+  assert.equal(d.total,180);
+  assert.equal(d.payment,'COD');
+  assert.equal(d.rider,'Ravi');
+  assert.equal(d.train,'12723 Telangana Express');
+  assert.deepEqual(d.items[0].addOns,[{name:'Raita',quantity:2}]);
+  assert.equal(d.items[0].category,'Meals');
+  assert.equal('fee' in d,false);
+});
+test('a customer-price order with no total keeps it null',()=>{
+  const d=parseCustomerOrder(ok({ord_id:'ORD-1',status:'UNDELIVERED',payment_and_earnings:{total:null,payment:'PREPAID'}}),'ORD-1');
+  assert.equal(d.total,null);
+  assert.equal(d.status,'UNDELIVERED');
 });

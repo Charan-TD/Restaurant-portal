@@ -33,6 +33,7 @@ export function GroupOrderList({
   onSearch,
   now,
   own,
+  emptyLabel,
 }: {
   orders: GroupOrder[];
   openKey?: string;
@@ -41,6 +42,7 @@ export function GroupOrderList({
   onSearch: (value: string) => void;
   now: number;
   own: boolean;
+  emptyLabel: string;
 }) {
   return (
     <Box sx={{ ...cardSx, p: 0, overflow: "hidden", alignSelf: "start", minHeight: 320 }}>
@@ -58,7 +60,7 @@ export function GroupOrderList({
       </Box>
       {orders.length === 0 ? (
         <Typography sx={{ px: 2.5, pb: 3, fontSize: 14, color: tokens.color.textMuted }}>
-          {search ? "No group orders match your search." : "Nothing is being prepared."}
+          {search ? "No group orders match your search." : emptyLabel}
         </Typography>
       ) : (
         orders.map((o) => {

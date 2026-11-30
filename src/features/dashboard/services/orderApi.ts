@@ -315,7 +315,8 @@ export const orderApi = baseApi.injectEndpoints({
               },
             };
       },
-      invalidatesTags: ["Orders"],
+      // Insights counts delivered and undelivered orders, so it reloads too.
+      invalidatesTags: ["Orders", "Insights"],
     }),
   }),
 });

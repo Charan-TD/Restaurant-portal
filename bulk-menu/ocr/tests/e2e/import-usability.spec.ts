@@ -1,0 +1,56 @@
+import { expect, test } from '@playwright/test';
+test('upload skips mapping, finds headings below a title, supports inline corrections and bulk photos, and persists after refresh', async ({ page }) => {
+  await page.goto('/');
+  await page.getByLabel('Upload menu file').setInputFiles({ name: 'vendor-menu.csv', mimeType: 'text/csv', buffer: Buffer.from('Restaurant Menu,,,,\n,,,,\nFood,Rate,Group,Prep Time,Available\nIdli,₹40,Breakfast,,yes\nDosa,,Breakfast,15,no\nJuice,₹50,Drinks,5,yes') });
+  await expect(page.getByRole('region', { name: 'Editable menu table' })).toBeVisible();
+  await expect(page.getByText(/Header row 3/)).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Breakfast (2)' })).toBeVisible();
+  await expect(page.getByLabel('Total price for Idli', { exact: true })).toHaveValue('40');
+  await expect(page.getByLabel('Total price for Dosa', { exact: true })).toHaveAttribute('aria-invalid', 'true');
+  await page.screenshot({ path: 'test-results/import-after-01-automatic-table.png', fullPage: true });
+  await page.getByLabel('Total price for Dosa', { exact: true }).fill('60');
+  await page.getByLabel('Total price for Dosa', { exact: true }).press('Tab');
+  await page.getByRole('combobox', { name: 'Show items', exact: true }).click();
+  await page.getByRole('option', { name: 'Missing / invalid prep time' }).click();
+  await page.getByRole('button', { name: 'Select filtered items', exact: true }).click();
+  await page.getByLabel('Bulk preparation time (minutes)').fill('10');
+  await page.getByRole('button', { name: 'Apply to 1 selected' }).click();
+  await expect(page.getByText('No items match this filter.')).toBeVisible();
+  await page.getByRole('combobox', { name: 'Show items', exact: true }).click();
+  await page.getByRole('option', { name: 'All items', exact: true }).click();
+  const image = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=', 'base64');
+  await page.getByLabel('Bulk item photos', { exact: true }).setInputFiles(['Idli', 'Dosa', 'Juice'].map((name) => ({ name: `${name}.png`, mimeType: 'image/png', buffer: image })));
+  await expect(page.getByText(/Matched 3 photo(s)/)).toBeVisible();
+  await expect(page.getByText('3 valid', { exact: true })).toBeVisible();
+  await page.getByRole('combobox', { name: 'Category for Juice', exact: true }).click();
+  await page.getByRole('option', { name: 'Breakfast', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Breakfast (3)' })).toBeVisible();
+  await page.screenshot({ path: 'test-results/import-after-02-corrected-table.png', fullPage: true });
+  await expect(page.getByText('Menu saved on this device.', { exact: true })).toBeVisible();
+  await page.reload();
+  await expect(page.getByText('3 valid', { exact: true })).toBeVisible();
+  await expect(page.getByLabel('Total price for Dosa', { exact: true })).toHaveValue('60');
+  await page.getByRole('button', { name: 'Review & validate', exact: true }).click();
+  await page.getByRole('checkbox', { name: /I have checked/ }).check();
+  await page.getByRole('button', { name: 'Preview multipart requests' }).click();
+  await page.screenshot({ path: 'test-results/import-after-03-requests.png', fullPage: true });
+  const debug = JSON.parse((await page.getByLabel('Normalized debug JSON').textContent())!);
+  expect(debug.find((i: { name: string }) => i.name === 'Idli').preparation_time_minutes).toBe(10);
+  expect(debug).toHaveLength(3);
+  expect(debug.find((i: { name: string }) => i.name === 'Juice').category).toBe('Breakfast');
+  await expect(page.getByRole('button', { name: 'Run local mock (3)' })).toBeEnabled();
+  await page.getByRole('button', { name: 'Run local mock (3)' }).click();
+  await expect(page.getByText('Mock created: 3', { exact: true })).toBeVisible();
+  await page.screenshot({ path: 'test-results/import-after-04-results.png', fullPage: true });
+});
+
+test('unknown headings require one file-level mapping rather than silently making empty items', async ({ page }) => {
+  await page.goto('/');
+  await page.getByLabel('Upload menu file').setInputFiles({ name: 'unusual.csv', mimeType: 'text/csv', buffer: Buffer.from('Special label,Our charge,Group\nIdli,40,Breakfast') });
+  await expect(page.getByRole('heading', { name: 'Confirm unusual columns once' })).toBeVisible();
+  // Columns are pre-filled from the values, but nothing is imported until the vendor confirms.
+  await expect(page.getByRole('combobox', { name: 'Item name', exact: true })).toContainText('Special label');
+  await expect(page.getByRole('combobox', { name: 'Total price', exact: true })).toContainText('Our charge');
+  await page.getByRole('button', { name: 'Extract menu items' }).click();
+  await expect(page.getByLabel('Total price for Idli', { exact: true })).toHaveValue('40');
+});

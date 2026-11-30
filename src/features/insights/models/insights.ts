@@ -36,6 +36,8 @@ export interface InsightsMetrics {
   prepaid?: PaymentMetric;
   /** Own riders: earnings. TrainDhaba riders: final settled. */
   payout: number;
+  /** Sum of the restaurant's snapshot totals for the period; undefined when the server sends none. */
+  restaurantTotal?: number;
 }
 
 export interface EarningsItem {
@@ -78,8 +80,12 @@ export interface SettlementBreakdown {
   prepaid?: { orders: number; amount: number };
   undelivered: { orders: number; amount: number };
   deliveredValue: number;
-  fee: number;
+  /** What the restaurant is owed for the orders (restaurant snapshot prices). */
+  restaurantTotal: number;
+  /** What the restaurant earns: the restaurant total. */
   earnings: number;
+  /** What TrainDhaba keeps: total sale value minus the restaurant total. */
+  traindhabaBalance: number;
 }
 
 export interface PaymentSplit {
@@ -160,10 +166,40 @@ export interface InsightOrderDetail {
     fee: number;
     earning: number;
   }[];
-  orderValue: number;
+  /** null when the server has no snapshot price. */
+  orderValue: number | null;
   payment: Payment | null;
   rider: string | null;
   fee: number;
   earning: number;
+  timeline: { event: string; label: string; at: string }[];
+}
+
+/**
+ * An order as the customer paid for it (GET /insights/cust/orders/{ord_id}),
+ * behind the Total sale value, COD, Prepaid and Undelivered cards. It has the
+ * customer's total only: no restaurant order value, fee, earnings or item prices.
+ */
+export interface CustomerOrderDetail {
+  customer: true;
+  id: string;
+  status: OrderOutcome;
+  at: string;
+  passenger: { name: string | null; phone: string | null };
+  train: string | null;
+  coach: string | null;
+  seat: string | null;
+  deliveryStation: string | null;
+  items: {
+    name: string;
+    quantity: number;
+    category: string | null;
+    quantityType: string | null;
+    addOns: { name: string; quantity: number }[];
+  }[];
+  /** What the customer was charged; null when the server has none. */
+  total: number | null;
+  payment: Payment | null;
+  rider: string | null;
   timeline: { event: string; label: string; at: string }[];
 }

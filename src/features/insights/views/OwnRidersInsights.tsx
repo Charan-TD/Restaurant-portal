@@ -102,9 +102,6 @@ export function OwnRidersInsights({
     s = settlement.data,
     d = distribution.data,
     e = earnings.data,
-    // The fee is worked out on delivered sales; say what share it is.
-    feePct = s && s.deliveredValue > 0 ? round((s.fee / s.deliveredValue) * 100) : null,
-    feeText = feePct === null ? "TrainDhaba fee" : `${feePct}% TrainDhaba fee`,
     hasUndelivered = !!e && e.total.undelivered > 0,
     COLUMNS = columns(hasUndelivered);
   return (
@@ -140,7 +137,7 @@ export function OwnRidersInsights({
         <StatCard
           label="Your earnings"
           value={formatRupees(metrics.payout)}
-          note={`After ${feeText}`}
+          note="Delivered orders, at your prices"
           noteColor={tokens.color.success}
           highlight
         />
@@ -193,11 +190,10 @@ export function OwnRidersInsights({
               {s.prepaid && <SumRow label={`Prepaid · ${s.prepaid.orders} orders`} value={formatRupees(s.prepaid.amount)} tone="muted" />}
               {s.undelivered.orders > 0 && (
                 <>
-                  <SumRow label={`Undelivered · ${s.undelivered.orders} orders`} value={`− ${formatRupees(s.undelivered.amount)}`} tone="error" line />
-                  <SumRow label="Delivered sale value" value={formatRupees(s.deliveredValue)} />
+                  <SumRow label={`Undelivered · ${s.undelivered.orders} orders`} value={formatRupees(s.undelivered.amount)} tone="error" />
                 </>
               )}
-              <SumRow label={feePct === null ? "TrainDhaba fee" : `TrainDhaba fee (${feePct}%)`} value={`− ${formatRupees(s.fee)}`} tone="error" line={!s.undelivered.orders} />
+              <SumRow label="TrainDhaba balance" value={`− ${formatRupees(s.traindhabaBalance)}`} tone="error" line />
               <SumRow label="Your earnings" value={formatRupees(s.earnings)} tone="success" strong line />
               <Typography sx={{ mt: 1, fontSize: 11, color: tokens.color.textMuted }}>
                 COD cash collected by riders is adjusted in your payout. Settlements reach your bank every Friday.
@@ -210,7 +206,7 @@ export function OwnRidersInsights({
           )}
         </Card>
       </Box>
-      <Card title="Earnings details" subtitle={`${label} · final earnings after ${feeText}`} action={<DownloadButton />} flush>
+      <Card title="Earnings details" subtitle={`${label} · final earnings`} action={<DownloadButton />} flush>
         {e ? (
           <TableScroll min={hasUndelivered ? 860 : 760}>
             <TableRow

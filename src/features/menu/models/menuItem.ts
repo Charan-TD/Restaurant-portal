@@ -113,7 +113,7 @@ export const emptyMenuItemForm = (): MenuItemForm => ({
   price: null,
   discountedPrice: null,
   taxRate: 0,
-  preparationMinutes: 15,
+  preparationMinutes: 12,
   quantity: 0,
   lowStockThreshold: 0,
   addOnIds: [],
@@ -155,9 +155,7 @@ export const menuItemFormSchema: z.ZodType<MenuItemForm> = z
       .number({ invalid_type_error: "Enter the tax rate." })
       .min(0, "The tax rate cannot be negative.")
       .max(100, "The tax rate cannot be above 100%."),
-    preparationMinutes: wholeNumber("preparation time").positive(
-      "Enter at least 1 minute.",
-    ),
+    preparationMinutes: wholeNumber("preparation time").optional().default(0),
     quantity: wholeNumber("stock quantity"),
     lowStockThreshold: wholeNumber("low-stock level"),
     addOnIds: z.array(z.string()),
@@ -254,7 +252,7 @@ export function toMenuItemPayload(form: MenuItemForm) {
     disc_percent: 0,
     flat_amount: flat,
     tax_rate: form.taxRate ?? 0,
-    preparation_time_minutes: form.preparationMinutes ?? 0,
+    preparation_time_minutes: form.preparationMinutes ?? 12,
     quantity: form.quantity ?? 0,
     // Quantity options with their own prices; [] clears them on an edit.
     qty_types: form.quantities.map((q) => ({
@@ -269,7 +267,7 @@ export function toMenuItemPayload(form: MenuItemForm) {
 }
 /** Create takes no tax rate, stock quantity or low-stock level; they are set by an edit. */
 export function toCreatePayload(form: MenuItemForm) {
-  const payload: Record<string, unknown> = { ...toMenuItemPayload(form) };
+  const payload: Record<string, unknown> = { ...toMenuItemPayload(form), preparation_time_minutes: 12 };
   for (const key of ["tax_rate", "quantity", "low_stock_threshold"])
     delete payload[key];
   if (form.quantities.length === 0) delete payload.qty_types;

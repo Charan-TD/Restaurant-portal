@@ -2,6 +2,7 @@ import { baseApi, flow } from "@/core/api/baseApi";
 import { API_PATHS, endpoint } from "@/core/constants/config";
 import type { DetailKind } from "../models/orderDetails";
 import type {
+  CustomerOrderDetail,
   EarningsDetails,
   InsightList,
   InsightListQuery,
@@ -14,6 +15,7 @@ import type {
 import {
   parseDistribution,
   parseEarnings,
+  parseCustomerOrder,
   parseList,
   parseMetrics,
   parseOrder,
@@ -40,19 +42,24 @@ type ListArg = { kind: DetailKind; query: InsightListQuery };
 export const insightsApi = baseApi.injectEndpoints({
   endpoints: (build) => ({
     getInsightsMetrics: build.query<InsightsMetrics, InsightsPeriod>({
+      providesTags: ["Insights"],
       queryFn: byPeriod("/metrics", parseMetrics),
     }),
     getInsightsEarnings: build.query<EarningsDetails, InsightsPeriod>({
+      providesTags: ["Insights"],
       queryFn: byPeriod("/earnings-details", parseEarnings),
     }),
     getInsightsSettlement: build.query<SettlementBreakdown, InsightsPeriod>({
+      providesTags: ["Insights"],
       queryFn: byPeriod("/settlement-breakdown", parseSettlement),
     }),
     /** Own riders only: the server answers 403 to the others. */
     getInsightsDistribution: build.query<PaymentDistribution, InsightsPeriod>({
+      providesTags: ["Insights"],
       queryFn: byPeriod("/payment-distribution", parseDistribution),
     }),
     getInsightList: build.query<InsightList, ListArg>({
+      providesTags: ["Insights"],
       queryFn: flow<ListArg, InsightList>(async ({ kind, query }, send) =>
         parseList(
           await send({
@@ -71,9 +78,20 @@ export const insightsApi = baseApi.injectEndpoints({
       ),
     }),
     getInsightOrder: build.query<InsightOrderDetail, string>({
+      providesTags: ["Insights"],
       queryFn: flow<string, InsightOrderDetail>(async (id, send) =>
         parseOrder(
           await send({ url: `${base()}/orders/${encodeURIComponent(id)}` }),
+          id,
+        ),
+      ),
+    }),
+    /** The customer-price order detail, for the cards other than Total orders. */
+    getInsightCustomerOrder: build.query<CustomerOrderDetail, string>({
+      providesTags: ["Insights"],
+      queryFn: flow<string, CustomerOrderDetail>(async (id, send) =>
+        parseCustomerOrder(
+          await send({ url: `${base()}/cust/orders/${encodeURIComponent(id)}` }),
           id,
         ),
       ),
@@ -88,4 +106,5 @@ export const {
   useGetInsightsDistributionQuery,
   useGetInsightListQuery,
   useGetInsightOrderQuery,
+  useGetInsightCustomerOrderQuery,
 } = insightsApi;
