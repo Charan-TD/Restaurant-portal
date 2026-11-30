@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Box, Button, Checkbox, Chip, IconButton, MenuItem as Option, Stack, TextField, Tooltip, Typography } from '@mui/material';
 import CloseIcon from '@mui/icons-material/Close';
 import type { Category, MenuDraft, MenuItem, ValidationIssue } from '../models/menu.types';
@@ -9,22 +9,23 @@ function InlineText({ value, label, onCommit, error = false, numeric = false, pl
   value: string | number | null; label: string; onCommit: (value: string) => void; error?: boolean; numeric?: boolean; placeholder?: string;
 }) {
   const [text, setText] = useState(String(value ?? ''));
-  useEffect(() => setText(String(value ?? '')), [value]);
-  return <TextField size="small" value={text} placeholder={placeholder} error={error} onChange={(e) => setText(e.target.value)}
+  return <TextField key={String(value ?? '')} size="small" value={text} placeholder={placeholder} error={error} onChange={(e) => setText(e.target.value)}
     onBlur={() => { if (text !== String(value ?? '')) onCommit(text); }} onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.querySelector('input')?.blur(); }}
     helperText={error ? (text.trim() ? 'Check value' : 'Required') : undefined}
     slotProps={{ htmlInput: { 'aria-label': label, inputMode: numeric ? 'decimal' : 'text' } }} sx={{ width: '100%', minWidth: numeric ? 90 : 160 }} />;
 }
 function ImageCell({ item, onChange }: { item: MenuItem; onChange: (file: File | null) => void }) {
-  const [url, setUrl] = useState('');
+  const imageRef = useRef<HTMLImageElement>(null);
   useEffect(() => {
-    if (!item.img_id) { setUrl(''); return; }
-    const objectUrl = URL.createObjectURL(item.img_id); setUrl(objectUrl);
+    const node = imageRef.current;
+    if (!node) return;
+    if (!item.img_id) { node.removeAttribute('src'); return; }
+    const objectUrl = URL.createObjectURL(item.img_id); node.src = objectUrl;
     return () => URL.revokeObjectURL(objectUrl);
   }, [item.img_id]);
   return <Stack spacing={.5} sx={{ minWidth: 145, maxWidth: 180 }}>
     <Stack direction="row" sx={{ gap: .5, alignItems: 'center' }}>
-      {url && <Box component="img" src={url} alt={`${item.name} photo`} sx={{ width: 32, height: 32, objectFit: 'cover', borderRadius: 1 }} />}
+      <Box component="img" ref={imageRef} alt={`${item.name} photo`} sx={{ display: item.img_id ? 'block' : 'none', width: 32, height: 32, objectFit: 'cover', borderRadius: 1 }} />
       <Button component="label" size="small" color={item.img_id ? 'primary' : 'warning'} variant="outlined">{item.img_id ? 'Replace photo' : 'Add photo'}<input type="file" hidden accept="image/*" aria-label={`Photo for ${item.name || `row ${item.sourceRow}`}`} onChange={(e) => { const file = e.target.files?.[0]; e.target.value = ''; if (file?.size && file.type.startsWith('image/')) onChange(file); }} /></Button>
       {item.img_id && <IconButton size="small" aria-label={`Remove photo for ${item.name}`} onClick={() => onChange(null)}><CloseIcon fontSize="small" /></IconButton>}
     </Stack>

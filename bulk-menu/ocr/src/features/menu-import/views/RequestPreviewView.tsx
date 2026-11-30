@@ -13,7 +13,6 @@ export default function RequestPreviewView({ draft, onEdit, onReview, ledger, on
   onLedger: (ledger: SubmissionLedger) => void; onBusy: (busy: boolean) => void;
 }) {
   const [mode, setMode] = useState<'mock' | 'live'>('mock');
-  const [revision, setRevision] = useState(0);
   const [message, setMessage] = useState('');
   const [running, setRunning] = useState(false);
   const runningRef = useRef(false);
@@ -36,7 +35,7 @@ export default function RequestPreviewView({ draft, onEdit, onReview, ledger, on
   const invalid = new Set(issues.map((i) => i.itemId));
   const validItems = draft.items.filter((i) => !invalid.has(i.tempId));
   const options = { nullDiscountEncoding: mode === 'mock' ? 'omit' as const : nullEncoding };
-  const json = useMemo(() => JSON.stringify(draft.items.map(normalizedItemJSON), null, 2), [draft, revision]);
+  const json = JSON.stringify(draft.items.map(normalizedItemJSON), null, 2);
   const records = draft.items.map((i) => ledger[ledgerKey(mode, i.tempId)]).filter(Boolean);
   const created = records.filter((r) => r.status === 'success').length;
   const failed = records.filter((r) => r.status === 'failed').length;
@@ -189,7 +188,7 @@ export default function RequestPreviewView({ draft, onEdit, onReview, ledger, on
         <Stack direction="row" sx={{ gap: 1, flexWrap: 'wrap' }}>
           <Button disabled={running} onClick={async () => { try { await navigator.clipboard.writeText(json); setMessage('Debug JSON copied.'); } catch { setMessage('Clipboard unavailable. Download the JSON instead.'); } }}>Copy debug JSON</Button>
           <Button disabled={running} onClick={download}>Download debug JSON</Button>
-          <Button disabled={running} onClick={() => { setRevision((v) => v + 1); setMessage('Previews rebuilt from the latest draft.'); }}>Rebuild preview</Button>
+          <Button disabled={running} onClick={() => setMessage('Previews rebuilt from the latest draft.')}>Rebuild preview</Button>
         </Stack>
         <pre className="json-output" aria-label="Normalized debug JSON" tabIndex={0} style={{ maxHeight: 360, overflow: 'auto' }}>{json}</pre>
       </Stack></AccordionDetails></Accordion>

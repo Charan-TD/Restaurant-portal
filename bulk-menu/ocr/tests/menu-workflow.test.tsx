@@ -71,7 +71,7 @@ it('keeps invalid rows visible, blocks their requests, and supports cancel, imag
   render(<Providers><MenuImportApp /></Providers>);
   await user.upload(await screen.findByLabelText('Upload menu file'), new File(['Food,Rate,Group\nIdli,,Breakfast\nVada,40,Breakfast'], 'invalid.csv', { type: 'text/csv' }));
   await user.click(await screen.findByRole('button', { name: 'Edit Idli', exact: true }));
-  let dialog = within(screen.getByRole('dialog'));
+  const dialog = within(screen.getByRole('dialog'));
   await user.upload(dialog.getByLabelText('Item image'), new File(['first'], 'first.png', { type: 'image/png' }));
   await user.upload(dialog.getByLabelText('Item image'), new File(['second'], 'second.png', { type: 'image/png' }));
   expect(dialog.getByText(/second.png/)).toBeInTheDocument();

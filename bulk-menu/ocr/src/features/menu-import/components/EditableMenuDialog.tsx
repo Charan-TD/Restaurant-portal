@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useForm, Controller, useFieldArray, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Alert, AlertTitle, Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, IconButton, MenuItem as Option, Stack, TextField, Typography } from '@mui/material';
@@ -43,7 +43,7 @@ export default function EditableMenuDialog({ item, categories, onClose, onSave }
   item: MenuItem; categories: Category[]; onClose: () => void; onSave: (item: MenuItem) => void;
 }) {
   const [image, setImage] = useState<File | null>(item.img_id);
-  const [imageUrl, setImageUrl] = useState('');
+  const imageRef = useRef<HTMLImageElement>(null);
   const [imageError, setImageError] = useState('');
   const { register, control, handleSubmit, reset, setValue, getValues, formState: { errors } } = useForm<ItemEditValues>({ resolver: zodResolver(itemEditSchema), defaultValues: { qty_types: [] } });
   const sizeRows = useFieldArray({ control, name: 'qty_types' });
@@ -54,11 +54,12 @@ export default function EditableMenuDialog({ item, categories, onClose, onSave }
       owner_is_available: item.owner_is_available === null ? '' : String(item.owner_is_available), discount_type: item.discount_type ?? '',
       disc_percent: item.disc_percent === null ? '' : String(item.disc_percent), flat_amount: item.flat_amount === null ? '' : String(item.flat_amount),
       addons: JSON.stringify(item.addons, null, 2), qty_types: initialSizes(item) });
-    setImage(item.img_id);
   }, [item, reset]);
   useEffect(() => {
-    if (!image) { setImageUrl(''); return; }
-    const url = URL.createObjectURL(image); setImageUrl(url);
+    const node = imageRef.current;
+    if (!node) return;
+    if (!image) { node.removeAttribute('src'); return; }
+    const url = URL.createObjectURL(image); node.src = url;
     return () => URL.revokeObjectURL(url);
   }, [image]);
 
@@ -168,7 +169,7 @@ export default function EditableMenuDialog({ item, categories, onClose, onSave }
             if (!file.type.startsWith('image/') || !file.size) { setImageError('Choose a non-empty image file.'); return; }
             setImageError(''); setImage(file);
           }} />
-          {imageUrl && <Box component="img" src={imageUrl} alt="Attached menu item" sx={{ display: 'block', maxWidth: '100%', maxHeight: 180, objectFit: 'contain' }} />}
+          <Box component="img" ref={imageRef} alt="Attached menu item" sx={{ display: image ? 'block' : 'none', maxWidth: '100%', maxHeight: 180, objectFit: 'contain' }} />
           {image && <Box><Typography variant="caption" sx={{ display: 'block', overflowWrap: 'anywhere' }}>{image.name} · {(image.size / 1024).toFixed(1)} KB</Typography><Button onClick={() => setImage(null)}>Remove image</Button></Box>}
           {!image && <Typography color="text.secondary" variant="body2">No image attached yet — photos will be handled in a later step.</Typography>}
           {imageError && <Alert severity="error">{imageError}</Alert>}

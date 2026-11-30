@@ -71,7 +71,7 @@ export default function OrganizeMenuView({ draft, onChange, issues, onReview, on
         setPhotoReport(`Matched ${result.matched} photo(s); ${result.missing} item(s) still without a photo.${result.unmatched.length ? ` No matching item: ${result.unmatched.join(', ')}.` : ''}${result.ambiguous.length ? ` Ambiguous names; attach manually: ${result.ambiguous.join(', ')}.` : ''}${result.invalid.length ? ` Invalid images: ${result.invalid.join(', ')}.` : ''}`);
       }} /></Button>
     </Stack>
-    <Typography variant="caption" color="text.secondary">Select all photos at once. They are matched to items by the spreadsheet's Photo File column (e.g. masala_dosa.jpg), or by item name when there is no such column. Matching photos replace existing ones. Unmatched or ambiguous names are reported for manual attachment.</Typography>
+    <Typography variant="caption" color="text.secondary">Select all photos at once. They are matched to items by the spreadsheet&apos;s Photo File column (e.g. masala_dosa.jpg), or by item name when there is no such column. Matching photos replace existing ones. Unmatched or ambiguous names are reported for manual attachment.</Typography>
     {photoReport && <Alert severity="info" role="status">{photoReport}</Alert>}
     {!!selected.length && <Card><CardContent><Stack direction={{ xs: 'column', sm: 'row' }} sx={{ gap: 2, alignItems: { sm: 'center' } }}>
       <Typography sx={{ minWidth: 95 }}>{selected.length} selected</Typography>
@@ -94,7 +94,7 @@ export default function OrganizeMenuView({ draft, onChange, issues, onReview, on
       <MenuTable draft={draft} items={visibleItems} issues={issues} selected={selected} onSelect={setSelected} onChange={onChange} onEdit={setEditing} onDelete={setDeleting}
         onRename={(c) => openName({ kind: 'category', categoryId: c.id, value: c.name })} onNewSub={(c) => openName({ kind: 'subcategory', categoryId: c.id, value: '' })} onRenameSub={(c, s) => openName({ kind: 'subcategory', categoryId: c.id, subcategoryId: s.id, value: s.name })} />
     <Button variant="contained" onClick={onReview}>Review & validate</Button>
-    {editing && <EditableMenuDialog item={editing} categories={draft.categories} onClose={() => setEditing(null)} onSave={(item) => {
+    {editing && <EditableMenuDialog key={editing.tempId} item={editing} categories={draft.categories} onClose={() => setEditing(null)} onSave={(item) => {
       onChange({ ...draft, items: draft.items.some((i) => i.tempId === item.tempId) ? draft.items.map((i) => i.tempId === item.tempId ? item : i) : [...draft.items, item] }); setEditing(null);
     }} />}
     <Dialog open={!!naming} onClose={() => setNaming(null)} fullWidth maxWidth="xs"><DialogTitle>{naming?.kind === 'category' ? 'Category name' : 'Subcategory name'}</DialogTitle>

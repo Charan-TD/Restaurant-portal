@@ -60,10 +60,13 @@ export function useMenuImport() {
     const session = { draft, baseline, workbook, sheetIndex, headerRow, mapping, ledger };
     try { window.localStorage.setItem(MENU_STORAGE_KEY, serializeSession(session)); }
     catch {
-      setStorageWarning(true); setStorageNotice('Changes could not be saved locally. Browser storage may be full or disabled. Keep this page open until you export or free up storage.');
+      queueMicrotask(() => {
+        if (generation !== saveGeneration.current) return;
+        setStorageWarning(true);
+        setStorageNotice('Changes could not be saved locally. Browser storage may be full or disabled. Keep this page open until you export or free up storage.');
+      });
       return;
     }
-    setStorageNotice('Saving menu on this device…');
     saveSessionImages(session).then(() => {
       if (generation !== saveGeneration.current) return;
       setStorageWarning(false); setStorageNotice('Menu saved on this device.');
