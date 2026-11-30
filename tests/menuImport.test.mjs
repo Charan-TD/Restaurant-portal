@@ -43,11 +43,11 @@ test('a sheet with no headings is guessed from its values and needs confirming',
   assert.equal(buildDraft(s,0,d.mapping).length,6);
 });
 
-test('missing prep time, category and price are reported; duplicates are caught',()=>{
+test('missing category and price are reported; prep time is optional and duplicates are caught',()=>{
   const s=sheet([['Name','Price'],['Idli',40],['idli',40],['Dosa','ask']]);
   const d=detectSheet(s),items=buildDraft(s,d.headerRow,d.mapping),issues=validateDraft(items);
   const has=(i,f)=>issues.some((x)=>x.itemId===items[i].id&&x.field===f);
-  assert.ok(has(0,'category')&&has(0,'prepMinutes'));assert.ok(has(2,'price'));
+  assert.ok(has(0,'category'));assert.equal(has(0,'prepMinutes'),false);assert.ok(has(2,'price'));
   items.forEach((it)=>{it.category='Breakfast';it.prepMinutes=10;});
   const left=validateDraft(items);
   assert.equal(left.filter((x)=>x.message.includes('already')).length,1,'a repeated dish in one category is flagged once');
