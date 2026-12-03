@@ -22,9 +22,9 @@ export function useRidersViewModel({ skip = DEMO_MODE } = {}) {
     error: error ? errorMessage(error) : "",
     adding,
     /** Resolves to an error message, or "" once the change is saved. */
-    editRider: async (id: string, change: { name: string; phone: string }) => {
+    editRider: async (id: string, changes: FormData) => {
       try {
-        await update({ id, ...change }).unwrap();
+        await update({ id, changes }).unwrap();
         return "";
       } catch (e) {
         return errorMessage(e);

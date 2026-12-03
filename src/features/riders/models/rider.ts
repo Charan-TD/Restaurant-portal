@@ -13,6 +13,12 @@ export interface Rider {
   onDelivery?: boolean;
   deliveriesToday?: number;
   documents: { title: string; url?: string }[];
+  dob?: string;
+  gender?: string;
+  panNumber?: string;
+  licenseNumber?: string;
+  rcNumber?: string;
+  policeClearanceNumber?: string;
 }
 export interface RiderList {
   riders: Rider[];

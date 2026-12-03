@@ -295,7 +295,8 @@ function OwnRidersView() {
         rider={editing}
         onClose={() => setEditing(undefined)}
         onSave={async (rider, change) => {
-          const failure = await vm.editRider(rider.id, change);
+          if (!rider.statusId) return "This rider has no public ID, so their details cannot be updated.";
+          const failure = await vm.editRider(rider.statusId, change);
           if (!failure) toast.success("Rider updated.");
           return failure;
         }}

@@ -21,6 +21,12 @@ function toRider(raw: unknown, i: number): Rider {
       ? text(row.rider_profile_img)
       : undefined,
     addedAt: text(row.created_at),
+    dob: text(row.date_of_birth)?.slice(0, 10),
+    gender: text(row.gender),
+    panNumber: text(row.pan_number),
+    licenseNumber: text(row.license_number),
+    rcNumber: text(row.Bike_RC_number),
+    policeClearanceNumber: text(row.police_clearance_number),
     onDuty: flag(row.status),
     onDelivery:
       flag(row.on_delivery) ??
@@ -32,6 +38,7 @@ function toRider(raw: unknown, i: number): Rider {
       ["PAN card", row.pan_img],
       ["Driving licence", row.license_img],
       ["Vehicle RC", row.bike_rc_img ?? row.Bike_RC],
+      ["Police clearance", row.police_clearance_doc],
     ].map(([title, url]) => ({ title: String(title), url: text(url) })),
   };
 }
@@ -95,16 +102,11 @@ export const riderApi = baseApi.injectEndpoints({
         }
       },
     }),
-    /**
-     * PATCH /restaurant/riders/{rider_id}. NOT in the API docs yet (they list
-     * only GET and POST on /restaurant/riders): written to the usual REST shape
-     * so it works the day the backend adds it; until then the server's error shows.
-     */
-    updateRider: build.mutation<void, { id: string; name: string; phone: string }>({
-      query: ({ id, name, phone }) => ({
+    updateRider: build.mutation<void, { id: string; changes: FormData }>({
+      query: ({ id, changes }) => ({
         url: `${endpoint(API_PATHS.riders)}/${encodeURIComponent(id)}`,
         method: "patch",
-        data: { rider_name: name, phone_number: phone },
+        data: changes,
       }),
       invalidatesTags: ["Riders"],
     }),
