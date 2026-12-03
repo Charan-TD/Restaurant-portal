@@ -29,6 +29,7 @@ import { cardSx, tokens, tokenScopeSx } from "@/core/theme/tokens";
 import { CommonButton } from "@/shared/components/actions/CommonButton";
 import { CommonTextField } from "@/shared/components/form/CommonTextField";
 import { ScreenSurface } from "@/shared/components/layout/ScreenSurface";
+import { LoadingPlaceholder } from "@/shared/components/LoadingPlaceholder";
 import { EditCategoryDrawer } from "../components/EditCategoryDrawer";
 import type { MenuItem } from "../models/menuItem";
 import { MenuItemRow } from "../components/MenuItemRow";
@@ -128,6 +129,7 @@ export function MenuItemsView({
       />
     ));
   const closeDrawer = () => router.push("/menu/items");
+  if (vm.loading && !drawer) return <LoadingPlaceholder label="Loading menu" />;
   return (
     <ScreenSurface flush>
       <Box

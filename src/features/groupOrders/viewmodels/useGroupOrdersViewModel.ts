@@ -20,6 +20,7 @@ const riderKey = (id: string) => `group:${id}`;
 const done: Record<string, string> = {
   REJECTED: "Group order rejected.",
   DELIVERED: "Group order marked as delivered.",
+  FAILED: "Group order marked as not delivered.",
 };
 /** Group orders the admin has assigned to this restaurant, and their status changes. */
 export function useGroupOrdersViewModel() {

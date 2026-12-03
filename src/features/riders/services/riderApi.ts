@@ -1,6 +1,6 @@
 import { baseApi, flow } from "@/core/api/baseApi";
 import { API_PATHS, endpoint } from "@/core/constants/config";
-import type { Rider, RiderForm } from "../models/rider";
+import type { Rider, RiderForm, RiderList } from "../models/rider";
 type Row = Record<string, unknown>;
 const asRow = (value: unknown): Row =>
   value && typeof value === "object" ? (value as Row) : {};
@@ -11,33 +11,49 @@ const flag = (value: unknown) =>
 function toRider(raw: unknown, i: number): Rider {
   const row = asRow(raw);
   return {
-    // rider_id is the public code (RID-A7K9M2) an order is assigned with;
-    // the add response carries only the internal id.
+    // rider_id is the public code used when assigning an order.
     id: text(row.rider_id) ?? text(row.id) ?? `rider-${i}`,
+    statusId: text(row.rider_id),
     name: text(row.rider_name) ?? "Rider",
     phone: text(row.phone_number) ?? "",
-    // The list returns a signed link; the add response returns a storage id.
+    // The API returns a temporary signed link for the profile photo.
     photoUrl: text(row.rider_profile_img)?.startsWith("http")
       ? text(row.rider_profile_img)
       : undefined,
     addedAt: text(row.created_at),
-    onDuty: flag(row.on_duty ?? row.is_on_duty),
+    dob: text(row.date_of_birth)?.slice(0, 10),
+    gender: text(row.gender),
+    panNumber: text(row.pan_number),
+    licenseNumber: text(row.license_number),
+    rcNumber: text(row.Bike_RC_number),
+    policeClearanceNumber: text(row.police_clearance_number),
+    onDuty: flag(row.status),
     onDelivery:
       flag(row.on_delivery) ??
       (text(row.status)?.toUpperCase() === "ON_DELIVERY" ? true : undefined),
     deliveriesToday:
       typeof row.deliveries_today === "number" ? row.deliveries_today : undefined,
+    documents: [
+      ["Aadhaar card", row.aadhaar_img],
+      ["PAN card", row.pan_img],
+      ["Driving licence", row.license_img],
+      ["Vehicle RC", row.bike_rc_img ?? row.Bike_RC],
+      ["Police clearance", row.police_clearance_doc],
+    ].map(([title, url]) => ({ title: String(title), url: text(url) })),
   };
 }
 export const riderApi = baseApi.injectEndpoints({
   endpoints: (build) => ({
     /** GET /restaurant/riders: the riders this restaurant has added. */
-    getRiders: build.query<Rider[], void>({
-      queryFn: flow<void, Rider[]>(async (_, send) => {
-        const riders = asRow(
+    getRiders: build.query<RiderList, void>({
+      queryFn: flow<void, RiderList>(async (_, send) => {
+        const data = asRow(
           asRow(await send({ url: endpoint(API_PATHS.riders) })).data,
-        ).riders;
-        return Array.isArray(riders) ? riders.map(toRider) : [];
+        );
+        return {
+          riders: Array.isArray(data.riders) ? data.riders.map(toRider) : [],
+          deliveriesToday: typeof data.deliveries_today === "number" ? data.deliveries_today : undefined,
+        };
       }),
       providesTags: ["Riders"],
     }),
@@ -51,34 +67,46 @@ export const riderApi = baseApi.injectEndpoints({
         };
         put("rider_name", form.name);
         put("phone_number", form.phone);
-        put("email", form.email);
         put("date_of_birth", form.dob);
         put("gender", form.gender);
-        put("vehicle_type", form.vehicleType);
-        put("vehicle_number", form.vehicleNumber);
         put("aadhaar_number", form.aadhaarNumber);
         put("pan_number", form.panNumber);
         put("license_number", form.licenseNumber);
         put("Bike_RC_number", form.rcNumber);
+        put("police_clearance_number", form.policeClearanceNumber);
         put("rider_profile_img", form.photo);
         put("aadhaar_img", form.aadhaarFile);
         put("pan_img", form.panFile);
         put("license_img", form.licenseFile);
         put("bike_rc_img", form.rcFile);
+        put("police_clearance_doc", form.policeClearanceFile);
         return { url: endpoint(API_PATHS.riders), method: "post", data };
       },
       invalidatesTags: ["Riders"],
     }),
-    /**
-     * PATCH /restaurant/riders/{rider_id}. NOT in the API docs yet (they list
-     * only GET and POST on /restaurant/riders): written to the usual REST shape
-     * so it works the day the backend adds it; until then the server's error shows.
-     */
-    updateRider: build.mutation<void, { id: string; name: string; phone: string }>({
-      query: ({ id, name, phone }) => ({
+    setRiderStatus: build.mutation<void, { id: string; status: boolean }>({
+      query: ({ id, status }) => ({
+        url: `${endpoint(API_PATHS.riders)}/${encodeURIComponent(id)}/status`,
+        method: "patch",
+        data: { status },
+      }),
+      async onQueryStarted({ id, status }, { dispatch, queryFulfilled }) {
+        try {
+          await queryFulfilled;
+          dispatch(riderApi.util.updateQueryData("getRiders", undefined, (draft) => {
+            const rider = draft.riders.find((item) => item.id === id);
+            if (rider) rider.onDuty = status;
+          }));
+        } catch {
+          // The caller displays the server error; leave the saved status unchanged.
+        }
+      },
+    }),
+    updateRider: build.mutation<void, { id: string; changes: FormData }>({
+      query: ({ id, changes }) => ({
         url: `${endpoint(API_PATHS.riders)}/${encodeURIComponent(id)}`,
         method: "patch",
-        data: { rider_name: name, phone_number: phone },
+        data: changes,
       }),
       invalidatesTags: ["Riders"],
     }),
@@ -95,6 +123,7 @@ export const riderApi = baseApi.injectEndpoints({
 export const {
   useGetRidersQuery,
   useAddRiderMutation,
+  useSetRiderStatusMutation,
   useUpdateRiderMutation,
   useRemoveRiderMutation,
 } = riderApi;

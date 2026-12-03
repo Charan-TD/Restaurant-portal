@@ -1,4 +1,5 @@
 "use client";
+import { LoadingPlaceholder } from "@/shared/components/LoadingPlaceholder";
 import { useState } from "react";
 import NextLink from "next/link";
 import { Box, ButtonBase, Typography } from "@mui/material";
@@ -141,7 +142,7 @@ function Tile({ label, value, note }: { label: string; value: string; note?: str
 /** What one payout was made of, fetched when its row is opened. */
 function PayoutDetail({ id }: { id: string }) {
   const { data, isLoading, error } = useGetPayoutQuery(id);
-  if (isLoading) return <Typography sx={{ color: tokens.color.textMuted }}>Loading…</Typography>;
+  if (isLoading) return <LoadingPlaceholder label="Loading payout" rows={2} />;
   if (error || !data)
     return <Typography sx={{ color: tokens.color.error }}>{errorMessage(error)}</Typography>;
   return (
@@ -204,6 +205,7 @@ export function PayoutsPanel() {
     }
   }
 
+  if (isLoading) return <LoadingPlaceholder label="Loading payments" />;
   return (
     <Box sx={{ mt: 2.5, display: "grid", gap: 2.5 }}>
       <Box
@@ -421,7 +423,7 @@ export function PayoutsPanel() {
                 ),
               )}
             </Box>
-            {!history?.payouts.length ? (
+            {loadingHistory && !history ? <LoadingPlaceholder label="Loading payouts" rows={3} /> : !history?.payouts.length ? (
               <Typography sx={{ px: 3, py: 4, color: tokens.color.textMuted }}>
                 {loadingHistory ? "Loading payouts…" : "No payouts yet. They will be listed here."}
               </Typography>

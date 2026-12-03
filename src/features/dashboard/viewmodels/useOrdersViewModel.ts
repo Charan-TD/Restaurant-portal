@@ -43,7 +43,7 @@ export function useOrdersViewModel() {
     [busyId, setBusyId] = useState<string | null>(null),
     [historyVersion, setHistoryVersion] = useState(0),
     // New orders arrive while the vendor is on the page, so poll every 30s.
-    { data, error: queryError } = useGetOrdersQuery(undefined, {
+    { data, isLoading, error: queryError } = useGetOrdersQuery(undefined, {
       skip: DEMO_MODE,
       pollingInterval: 30_000,
     }),
@@ -172,6 +172,7 @@ export function useOrdersViewModel() {
       [orders, riders.picks],
     ),
     error,
+    loading: isLoading && !DEMO_MODE,
     busyId,
     historyVersion,
     changeOrder,

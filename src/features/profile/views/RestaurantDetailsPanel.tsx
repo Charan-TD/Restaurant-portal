@@ -4,6 +4,7 @@ import { Controller } from "react-hook-form";
 import { Box, ButtonBase, FormHelperText, Typography } from "@mui/material";
 import AddPhotoAlternateOutlined from "@mui/icons-material/AddPhotoAlternateOutlined";
 import CameraAltOutlined from "@mui/icons-material/CameraAltOutlined";
+import { LoadingImage } from "@/shared/components/LoadingImage";
 import { tokens } from "@/core/theme/tokens";
 import { CommonButton } from "@/shared/components/actions/CommonButton";
 import { CommonTextField } from "@/shared/components/form/CommonTextField";
@@ -208,6 +209,8 @@ export function RestaurantDetailsPanel({ vm }: { vm: ProfileViewModel }) {
               <Box sx={{ position: "relative", flexShrink: 0 }}>
                 <Box
                   sx={{
+                    position: "relative",
+                    overflow: "hidden",
                     width: 112,
                     height: 112,
                     display: "grid",
@@ -216,12 +219,12 @@ export function RestaurantDetailsPanel({ vm }: { vm: ProfileViewModel }) {
                     fontSize: 32,
                     fontWeight: 700,
                     bgcolor: tokens.color.muted,
-                    backgroundImage: logoSrc ? `url(${logoSrc})` : undefined,
+
                     backgroundSize: "cover",
                     backgroundPosition: "center",
                   }}
                 >
-                  {!logoSrc && vm.vendor.initials}
+                  <LoadingImage src={logoSrc} loading={vm.detailsLoading && !logoSrc} fallback={vm.vendor.initials} />
                 </Box>
                 <ButtonBase
                   component="label"
@@ -247,6 +250,7 @@ export function RestaurantDetailsPanel({ vm }: { vm: ProfileViewModel }) {
                 aria-label={coverSrc ? "Change cover photo" : "Add cover photo"}
                 sx={{
                   flex: 1,
+                  position: "relative",
                   minHeight: 112,
                   flexDirection: "column",
                   gap: 0.25,
@@ -255,26 +259,12 @@ export function RestaurantDetailsPanel({ vm }: { vm: ProfileViewModel }) {
                   bgcolor: tokens.color.sunken,
                   color: tokens.color.text,
                   overflow: "hidden",
-                  backgroundImage: coverSrc ? `url(${coverSrc})` : undefined,
+
                   backgroundSize: "cover",
                   backgroundPosition: "center",
                 }}
               >
-                {!coverSrc && (
-                  <>
-                    <AddPhotoAlternateOutlined
-                      sx={{ color: tokens.color.textMuted }}
-                    />
-                    <Typography sx={{ fontWeight: 600, fontSize: 14 }}>
-                      Add cover photo
-                    </Typography>
-                    <Typography
-                      sx={{ fontSize: 12, color: tokens.color.textMuted }}
-                    >
-                      Wide, min 1200 × 600 px
-                    </Typography>
-                  </>
-                )}
+                <LoadingImage src={coverSrc} loading={vm.detailsLoading && !coverSrc} fallback={<Box><AddPhotoAlternateOutlined sx={{ color: tokens.color.textMuted }} /><Typography sx={{ fontWeight: 600, fontSize: 14 }}>Add cover photo</Typography><Typography sx={{ fontSize: 12, color: tokens.color.textMuted }}>Wide, min 1200 � 600 px</Typography></Box>} />
                 {hiddenPicker(cover.choose)}
               </ButtonBase>
             </Box>

@@ -3,6 +3,9 @@ import { usePathname } from "next/navigation";
 import { AppBar, Box, IconButton, Toolbar, Tooltip, Typography } from "@mui/material";
 import MenuOutlined from "@mui/icons-material/MenuOutlined";
 import StorefrontOutlined from "@mui/icons-material/StorefrontOutlined";
+import { useGetRestaurantDetailsQuery } from "@/features/profile/services/restaurantApi";
+import { DEMO_MODE } from "@/core/constants/config";
+import { LoadingImage } from "@/shared/components/LoadingImage";
 import { pageTitleFor } from "@/core/constants/navigation";
 import { tokens } from "@/core/theme/tokens";
 import { GoOfflineDialog } from "./GoOfflineDialog";
@@ -15,7 +18,8 @@ export function AppNavbar({ vm }: { vm: PortalShellViewModel }) {
   const pathname = usePathname(),
     title = pageTitleFor(pathname),
     { restaurantName } = vm,
-    { city } = vm.vendor;
+    { city } = vm.vendor,
+    { data: details, isLoading } = useGetRestaurantDetailsQuery(undefined, { skip: DEMO_MODE });
   return (
     <AppBar
       position="sticky"
@@ -68,7 +72,7 @@ export function AppNavbar({ vm }: { vm: PortalShellViewModel }) {
             color: tokens.color.textMuted,
           }}
         >
-          <StorefrontOutlined sx={{ fontSize: 18 }} />
+          <Box sx={{ width: 24, height: 24, position: "relative", borderRadius: 1, flexShrink: 0 }}><LoadingImage src={details?.logoUrl} loading={isLoading} fallback={<StorefrontOutlined sx={{ fontSize: 18 }} />} /></Box>
           <Typography noWrap sx={{ fontSize: 14, fontWeight: 600, color: tokens.color.text }}>
             {restaurantName}
           </Typography>

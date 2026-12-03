@@ -82,7 +82,6 @@ export function CopyRail({ label, cards }: { label: string; cards: CopyCard[] })
               textAlign: "left",
               gap: 0.5,
               p: 1.25,
-              minHeight: 92,
               borderRadius: tokens.radius.input,
               border: `1.5px solid ${c.checked ? tokens.color.success : tokens.color.border}`,
               bgcolor: c.checked ? tokens.color.successBg : tokens.color.card,
@@ -98,9 +97,6 @@ export function CopyRail({ label, cards }: { label: string; cards: CopyCard[] })
             </Box>
             <Typography sx={{ fontSize: 11, color: tokens.color.textMuted, lineHeight: 1.35 }}>
               {c.summary}
-            </Typography>
-            <Typography sx={{ mt: "auto", fontSize: 10, color: tokens.color.textMuted }}>
-              Used in {c.usedIn} {c.usedIn === 1 ? "item" : "items"}
             </Typography>
           </ButtonBase>
         ))}

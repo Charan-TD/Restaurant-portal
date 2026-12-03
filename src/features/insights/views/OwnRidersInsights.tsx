@@ -1,4 +1,5 @@
 "use client";
+import { LoadingPlaceholder } from "@/shared/components/LoadingPlaceholder";
 import { Box, Typography } from "@mui/material";
 import CreditCardOutlined from "@mui/icons-material/CreditCardOutlined";
 import PaymentsOutlined from "@mui/icons-material/PaymentsOutlined";
@@ -177,7 +178,7 @@ export function OwnRidersInsights({
               />
             </Box>
           ) : distribution.isLoading ? (
-            <Notice>Loading…</Notice>
+            <LoadingPlaceholder label="Loading payment distribution" rows={2} />
           ) : (
             <Notice error>{errorText(distribution.error)}</Notice>
           )}
@@ -193,14 +194,14 @@ export function OwnRidersInsights({
                   <SumRow label={`Undelivered · ${s.undelivered.orders} orders`} value={formatRupees(s.undelivered.amount)} tone="error" />
                 </>
               )}
-              <SumRow label="TrainDhaba balance" value={`− ${formatRupees(s.traindhabaBalance)}`} tone="error" line />
+              <SumRow label="TrainDhaba commission" value={formatRupees(s.traindhabaBalance)} tone="error" line />
               <SumRow label="Your earnings" value={formatRupees(s.earnings)} tone="success" strong line />
               <Typography sx={{ mt: 1, fontSize: 11, color: tokens.color.textMuted }}>
                 COD cash collected by riders is adjusted in your payout. Settlements reach your bank every Friday.
               </Typography>
             </>
           ) : settlement.isLoading ? (
-            <Notice>Loading…</Notice>
+            <LoadingPlaceholder label="Loading settlement" rows={2} />
           ) : (
             <Notice error>{errorText(settlement.error)}</Notice>
           )}
@@ -275,7 +276,7 @@ export function OwnRidersInsights({
             />
           </TableScroll>
         ) : earnings.isLoading ? (
-          <Notice>Loading…</Notice>
+          <LoadingPlaceholder label="Loading earnings" rows={2} />
         ) : (
           <Notice error>{errorText(earnings.error)}</Notice>
         )}

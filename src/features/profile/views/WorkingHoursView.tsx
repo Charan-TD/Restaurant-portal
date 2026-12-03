@@ -1,4 +1,5 @@
 "use client";
+import { DelayedLoading } from "@/shared/components/DelayedLoading";
 import { ToastAlert } from "@/core/providers/ToastProvider";
 import { Box, Skeleton, Switch, Typography } from "@mui/material";
 import DoneAllOutlined from "@mui/icons-material/DoneAllOutlined";
@@ -78,9 +79,9 @@ export function WorkingHoursView() {
           </Box>
         )}
         {vm.loading
-          ? Array.from({ length: 7 }, (_, i) => (
+          ? <DelayedLoading>{Array.from({ length: 7 }, (_, i) => (
               <Skeleton key={i} height={56} sx={{ my: 0.5 }} />
-            ))
+            ))}</DelayedLoading>
           : vm.days.map((day, i) => (
               <Box
                 key={day.day}

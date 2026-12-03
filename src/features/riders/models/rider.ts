@@ -1,5 +1,6 @@
 export interface Rider {
   id: string;
+  statusId?: string;
   name: string;
   /** Ten digits, without the country code. */
   phone: string;
@@ -10,6 +11,17 @@ export interface Rider {
   onDuty?: boolean;
   /** True while the rider is out on a delivery. */
   onDelivery?: boolean;
+  deliveriesToday?: number;
+  documents: { title: string; url?: string }[];
+  dob?: string;
+  gender?: string;
+  panNumber?: string;
+  licenseNumber?: string;
+  rcNumber?: string;
+  policeClearanceNumber?: string;
+}
+export interface RiderList {
+  riders: Rider[];
   deliveriesToday?: number;
 }
 export type RiderStatus = "available" | "delivering" | "off";
@@ -30,13 +42,15 @@ export interface RiderForm {
   panNumber?: string;
   licenseNumber?: string;
   rcNumber?: string;
+  policeClearanceNumber?: string;
   aadhaarFile?: File;
   panFile?: File;
   licenseFile?: File;
   rcFile?: File;
+  policeClearanceFile?: File;
 }
-export const PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp"];
-export const PHOTO_MAX_BYTES = 2 * 1024 * 1024;
+export const PHOTO_TYPES = ["image/jpeg", "image/png"];
+export const PHOTO_MAX_BYTES = 5 * 1024 * 1024;
 export const GENDERS = ["MALE", "FEMALE", "OTHER"] as const;
 export const VEHICLE_TYPES = ["BIKE", "SCOOTER"] as const;
 /** Documents: JPG, PNG or PDF, up to 5 MB each. */
@@ -60,5 +74,11 @@ export function riderProblems(f: RiderForm): Record<string, string> {
     p.aadhaarNumber = "Aadhaar is 12 digits.";
   if (filled(f.panNumber) && !/^[A-Z]{5}\d{4}[A-Z]$/.test(f.panNumber!))
     p.panNumber = "PAN looks like ABCDE1234F.";
+  if (filled(f.licenseNumber) && !/^[A-Za-z]{2}\d{13}$/.test(f.licenseNumber!))
+    p.licenseNumber = "Enter two letters followed by 13 digits.";
+  if (filled(f.rcNumber) && f.rcNumber!.trim().length > 10)
+    p.rcNumber = "RC number must be 10 characters or fewer.";
+  if (filled(f.policeClearanceNumber) && !/^[A-Za-z]{3}\d{12}$/.test(f.policeClearanceNumber!))
+    p.policeNumber = "Enter three letters followed by 12 digits.";
   return p;
 }

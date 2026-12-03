@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { Box, ButtonBase, Typography } from "@mui/material";
+import { Box, ButtonBase, Dialog, DialogActions, DialogContent, DialogContentText, DialogTitle, Typography } from "@mui/material";
 import AccessTimeOutlined from "@mui/icons-material/AccessTimeOutlined";
 import CallOutlined from "@mui/icons-material/CallOutlined";
 import PrintOutlined from "@mui/icons-material/PrintOutlined";
@@ -10,6 +10,7 @@ import { formatRupees } from "@/shared/utils/format";
 import { FoodTypeMark } from "@/shared/components/feedback/FoodTypeMark";
 import { Bar, big, box, Disc, Info } from "@/features/orders/components/OrderDetail";
 import { AssignRiderDialog } from "@/features/riders/components/AssignRiderDialog";
+import { CommonButton } from "@/shared/components/actions/CommonButton";
 import { mealCount, orderValue, readyAt, type GroupOrder } from "../models/groupOrder";
 import type { GroupOrderHandlers } from "./GroupOrderActions";
 import { clock, parse, stamp } from "./groupOrderFormat";
@@ -76,7 +77,8 @@ export function GroupOrderPanel({
   onChange,
   onAssignRider,
 }: GroupOrderHandlers & { order?: GroupOrder; now: number }) {
-  const [picking, setPicking] = useState<"assign" | "step" | null>(null);
+  const [picking, setPicking] = useState<"assign" | "step" | null>(null),
+    [notDelivered, setNotDelivered] = useState(false);
   if (!o)
     return (
       <Box sx={{ ...cardSx, p: 4, display: "grid", placeItems: "center", color: tokens.color.textMuted, fontSize: 14, minHeight: 320 }}>
@@ -267,6 +269,40 @@ export function GroupOrderPanel({
         >
           {needsRider ? `Choose rider · ${next.label}` : next.label}
         </ButtonBase>
+      )}
+
+      {(o.status === "PREPARING" || o.status === "READY" || o.status === "OUT_FOR_DELIVERY") && (
+        <>
+          <ButtonBase
+            disabled={busy}
+            onClick={() => setNotDelivered(true)}
+            sx={{ ...big(tokens.color.card, tokens.color.error), border: `1px solid ${tokens.color.error}` }}
+          >
+            ✕ Not delivered
+          </ButtonBase>
+          <Dialog open={notDelivered} onClose={busy ? undefined : () => setNotDelivered(false)}>
+            <DialogTitle>Mark group order as not delivered?</DialogTitle>
+            <DialogContent>
+              <DialogContentText>
+                This will mark {o.id ?? "this group order"} as failed.
+              </DialogContentText>
+            </DialogContent>
+            <DialogActions>
+              <CommonButton disabled={busy} onClick={() => setNotDelivered(false)}>Cancel</CommonButton>
+              <CommonButton
+                color="error"
+                variant="contained"
+                disabled={busy}
+                onClick={() => {
+                  setNotDelivered(false);
+                  onChange(o, "FAILED");
+                }}
+              >
+                Mark not delivered
+              </CommonButton>
+            </DialogActions>
+          </Dialog>
+        </>
       )}
 
       <AssignRiderDialog

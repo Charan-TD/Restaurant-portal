@@ -1,4 +1,5 @@
 "use client";
+import { LoadingPlaceholder } from "@/shared/components/LoadingPlaceholder";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -83,22 +84,14 @@ export function NotificationsMenu({ vm }: { vm: NotificationsViewModel }) {
                 : "You’re all caught up"}
             </Typography>
           </div>
-          <Button
-            size="small"
-            disabled={!vm.unreadCount}
-            onClick={vm.markAllRead}
-          >
-            Mark all as read
-          </Button>
         </Box>
         <List disablePadding sx={{ maxHeight: 400, overflowY: "auto" }}>
           {vm.notifications.map((n) => (
             <ListItemButton
               key={n.id}
               onClick={() => {
-                vm.markRead(n.id);
                 setAnchor(null);
-                router.push(n.href);
+                if (n.href) router.push(n.href);
               }}
               sx={{
                 gap: 1.5,
@@ -134,6 +127,9 @@ export function NotificationsMenu({ vm }: { vm: NotificationsViewModel }) {
               </Box>
             </ListItemButton>
           ))}
+          {vm.isLoading && <LoadingPlaceholder label="Loading notifications" rows={2} />}
+          {vm.error && <Typography sx={{ p: 2 }}>Could not load notifications.</Typography>}
+          {!vm.isLoading && !vm.error && !vm.notifications.length && <Typography sx={{ p: 2 }}>No notifications yet.</Typography>}
         </List>
         <Box sx={{ p: 1, borderTop: 1, borderColor: "divider" }}>
           <Button

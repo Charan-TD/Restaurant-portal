@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import {
   Avatar,
   Box,
@@ -7,6 +8,7 @@ import {
   DialogActions,
   DialogContent,
   DialogTitle,
+  IconButton,
   List,
   ListItemAvatar,
   ListItemButton,
@@ -16,16 +18,14 @@ import {
 } from "@mui/material";
 import PersonAddAltOutlined from "@mui/icons-material/PersonAddAltOutlined";
 import PersonOutlined from "@mui/icons-material/PersonOutlined";
-import { COUNTRY_CODE } from "@/features/onboarding/models/registration";
+import CloseOutlined from "@mui/icons-material/CloseOutlined";
 import { DEMO_MODE } from "@/core/constants/config";
 import { CommonButton } from "@/shared/components/actions/CommonButton";
 import type { Rider } from "../models/rider";
 import { useRidersViewModel } from "../viewmodels/useRidersViewModel";
-import { AddRiderDialog } from "./AddRiderDialog";
 /**
- * Pick which of the restaurant's riders takes an order, or add a new rider
- * on the spot; a rider added here is selected straight away. The orders API
- * requires a rider to hand an order over, so one must be chosen.
+ * Pick which of the restaurant's riders takes an order, or go to the Riders
+ * screen to add one with the required documents.
  */
 export function AssignRiderDialog({
   open,
@@ -44,27 +44,24 @@ export function AssignRiderDialog({
   onClose: () => void;
   onAssign: (rider: Rider) => void;
 }) {
-  const vm = useRidersViewModel({ skip: !open || DEMO_MODE }),
-    { riders, loading } = vm,
+  const router = useRouter(),
+    { riders, loading } = useRidersViewModel({ skip: !open || DEMO_MODE }),
     [picked, setPicked] = useState<string>(),
-    // The add response has no usable id, so a new rider is found by phone.
-    [addedPhone, setAddedPhone] = useState<string>(),
-    [adding, setAdding] = useState(false),
-    chosen =
-      riders.find((r) => r.id === picked) ??
-      riders.find((r) => !picked && r.phone === addedPhone);
+    chosen = riders.find((r) => r.id === picked);
   return (
     <>
       <Dialog
-        open={open && !adding}
+        open={open}
         onClose={busy ? undefined : onClose}
         fullWidth
         maxWidth="xs"
+        slotProps={{ paper: { sx: { borderRadius: "20px", p: 1 } } }}
       >
-        <DialogTitle sx={{ fontWeight: 800 }}>
-          Assign a rider · {orderLabel}
+        <DialogTitle sx={{ fontWeight: 700, display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+          Choose rider
+          <IconButton aria-label="Close" disabled={busy} onClick={onClose}><CloseOutlined /></IconButton>
         </DialogTitle>
-        <DialogContent dividers sx={{ p: 0 }}>
+        <DialogContent aria-label={`Choose rider for ${orderLabel}`} sx={{ px: 2, pb: 0 }}>
           {riders.length ? (
             <List disablePadding>
               {riders.map((rider) => (
@@ -72,15 +69,16 @@ export function AssignRiderDialog({
                   key={rider.id}
                   selected={chosen?.id === rider.id}
                   onClick={() => setPicked(rider.id)}
+                  sx={{ mb: 1, border: 1, borderColor: chosen?.id === rider.id ? "primary.main" : "divider", borderRadius: "12px", "&.Mui-selected": { bgcolor: "#fff7f1" } }}
                 >
                   <ListItemAvatar>
                     <Avatar src={rider.photoUrl} alt={rider.name}>
-                      <PersonOutlined />
+                      {rider.name.split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toUpperCase() || <PersonOutlined />}
                     </Avatar>
                   </ListItemAvatar>
                   <ListItemText
                     primary={rider.name}
-                    secondary={`${COUNTRY_CODE} ${rider.phone}`}
+                    secondary={rider.phone ? `+91 ${rider.phone}` : undefined}
                     slotProps={{ primary: { sx: { fontWeight: 700 } } }}
                   />
                   <Radio
@@ -104,8 +102,6 @@ export function AssignRiderDialog({
             <Box
               sx={{
                 p: 1.5,
-                borderTop: riders.length ? 1 : 0,
-                borderColor: "divider",
               }}
             >
               <CommonButton
@@ -113,18 +109,16 @@ export function AssignRiderDialog({
                 variant="text"
                 disabled={busy}
                 startIcon={<PersonAddAltOutlined />}
-                onClick={() => setAdding(true)}
+                onClick={() => router.push("/riders")}
               >
                 Add a new rider
               </CommonButton>
             </Box>
           )}
         </DialogContent>
-        <DialogActions sx={{ px: 3, py: 2, gap: 1 }}>
-          <CommonButton variant="outlined" disabled={busy} onClick={onClose}>
-            Cancel
-          </CommonButton>
+        <DialogActions sx={{ px: 3, pb: 2.5 }}>
           <CommonButton
+            fullWidth
             variant="contained"
             disabled={!chosen || loading || busy}
             onClick={() => chosen && onAssign(chosen)}
@@ -133,19 +127,6 @@ export function AssignRiderDialog({
           </CommonButton>
         </DialogActions>
       </Dialog>
-      <AddRiderDialog
-        open={open && adding}
-        saving={vm.adding}
-        onClose={() => setAdding(false)}
-        onAdd={async (form) => {
-          const failure = await vm.addRider(form);
-          if (!failure) {
-            setPicked(undefined);
-            setAddedPhone(form.phone);
-          }
-          return failure;
-        }}
-      />
     </>
   );
 }

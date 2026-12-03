@@ -1,9 +1,11 @@
-﻿# Offers design QA
+# Notification screen design QA
 
-Compared the supplied Offers reference with the portal rendered at 1280 x 1010 using two mocked live offers. The reference includes screenshot-viewer framing and a populated create form. The portal capture uses its default blank form and existing navigation shell.
+- Source: notification design screenshot supplied in the conversation.
+- Implementation screenshot: unavailable; no browser tool is available in this session.
+- Viewport, dimensions, density and interaction state: not verified.
+- Full-view and focused comparison: blocked without a rendered screenshot.
+- Typography, layout, colors, assets and copy: visual fidelity remains unverified.
+- Interaction and console checks: not run.
+- Python was unavailable, so Product Design saved-context preflight could not run.
 
-The preview shows three summary tiles, two offer cards with green badges and switches, muted card footers, and the create panel beside the cards. After the first preview, corrected the date and metrics separators and cleaned up the discount badge. The second preview confirmed the visual corrections. At 390 px, the cards stack without horizontal page overflow.
-
-Verified the Edit menu, time chooser, and pause switch in Edge against mocked API responses. The portal displays the selected offer's actual metrics and shows a code when available. The sample values and redemption-frequency labels in the reference are illustrative.
-
-final result: passed
+Final result: blocked

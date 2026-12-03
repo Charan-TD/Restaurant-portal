@@ -10,6 +10,7 @@ import { useVendorProfile } from "@/features/profile/viewmodels/useVendorProfile
 import { useNow, useOrdersWorkspace, type OrdersTab } from "../viewmodels/useOrdersWorkspace";
 import { OrderDetail } from "../components/OrderDetail";
 import { OrderList } from "../components/OrderList";
+import { LoadingPlaceholder } from "@/shared/components/LoadingPlaceholder";
 
 const tabs: { id: OrdersTab; label: string; count?: boolean }[] = [
   { id: "preparing", label: "Preparing", count: true },
@@ -29,6 +30,7 @@ export function OrdersView() {
     { online } = usePortal(),
     { restaurantName } = useVendorProfile(),
     now = useNow(ws.tab === "preparing" || ws.tab === "ready");
+  if (ws.loading || (!online && setup.loading)) return <LoadingPlaceholder label="Loading orders" />;
   if (!online && !setup.loading && !setup.ready)
     return (
       <SetupChecklist setup={setup} restaurantName={restaurantName || "Your restaurant"} />

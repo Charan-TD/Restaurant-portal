@@ -3,12 +3,9 @@ import { useState } from "react";
 import { Avatar, Box, IconButton, Menu, MenuItem, Typography } from "@mui/material";
 import MoreVert from "@mui/icons-material/MoreVert";
 import { ToggleSwitch } from "@/shared/components/form/ToggleSwitch";
-import {
-  riderStatus,
-  type Rider,
-  type RiderStatus,
-} from "../models/rider";
-import { useRiderDuty } from "../viewmodels/useRiderDuty";
+import type { Rider } from "../models/rider";
+import { useSetRiderStatusMutation } from "../services/riderApi";
+import { errorMessage } from "@/shared/utils/errors";
 import TwoWheelerOutlined from "@mui/icons-material/TwoWheelerOutlined";
 import { COUNTRY_CODE } from "@/features/onboarding/models/registration";
 import { ToastAlert, useToast } from "@/core/providers/ToastProvider";
@@ -16,11 +13,11 @@ import { cardHeaderSx, cardSx, tokens } from "@/core/theme/tokens";
 import { PageHeader } from "@/shared/components/layout/PageHeader";
 import { ScreenSurface } from "@/shared/components/layout/ScreenSurface";
 import { StatTile } from "@/shared/components/layout/StatTile";
-import { CountTabs } from "@/shared/components/navigation/CountTabs";
 import { AddRiderPanel } from "../components/AddRiderPanel";
-import { EditRiderDialog, RemoveRiderDialog } from "../components/RiderActionDialogs";
+import { EditRiderDialog, RemoveRiderDialog, RiderDocumentsDialog } from "../components/RiderActionDialogs";
 import { useRidersViewModel } from "../viewmodels/useRidersViewModel";
 import { useRidersOwner } from "../viewmodels/useRidersOwner";
+import { LoadingPlaceholder } from "@/shared/components/LoadingPlaceholder";
 /** The riders the restaurant has added. */
 export function RidersView() {
   const { ownRiders, trainDhabaRiders } = useRidersOwner();
@@ -28,11 +25,7 @@ export function RidersView() {
   // Still checking with the server which kind of restaurant this is.
   if (!trainDhabaRiders)
     return (
-      <PageHeader
-        eyebrow="Riders"
-        title="Riders"
-        subtitle="Checking how your orders are delivered…"
-      />
+      <LoadingPlaceholder label="Loading riders" />
     );
   // TrainDhaba's riders: reached only by its address, as the menu hides it.
   return (
@@ -61,38 +54,6 @@ export function RidersView() {
         </Typography>
       </Box>
     </>
-  );
-}
-const BADGES: Record<RiderStatus, { label: string; fg: string; bg: string }> = {
-  available: {
-    label: "Available",
-    fg: tokens.color.success,
-    bg: tokens.color.successBg,
-  },
-  delivering: { label: "On a delivery", fg: "#8a5a00", bg: "#fff4d6" },
-  off: { label: "Off duty", fg: tokens.color.textMuted, bg: tokens.color.muted },
-};
-function StatusBadge({ status }: { status: RiderStatus }) {
-  const b = BADGES[status];
-  return (
-    <Box
-      component="span"
-      sx={{
-        display: "inline-block",
-        px: 1,
-        py: "3px",
-        borderRadius: tokens.radius.badge,
-        fontSize: 11,
-        lineHeight: "14px",
-        fontWeight: 700,
-        letterSpacing: "0.4px",
-        textTransform: "uppercase",
-        color: b.fg,
-        bgcolor: b.bg,
-      }}
-    >
-      {b.label}
-    </Box>
   );
 }
 const initials = (name: string) =>
@@ -124,48 +85,24 @@ const tableSx = {
     borderTop: `1px solid ${tokens.color.borderSubtle}`,
   },
 } as const;
-type RiderTab = "all" | RiderStatus;
 /** The restaurant's own riders in a table, with the Add rider card beside it. */
 function OwnRidersView() {
   const vm = useRidersViewModel(),
-    duty = useRiderDuty(),
-    [tab, setTab] = useState<RiderTab>("all"),
+    [setRiderStatus] = useSetRiderStatusMutation(),
+    [updatingStatus, setUpdatingStatus] = useState<string>(),
     [menu, setMenu] = useState<{ el: HTMLElement; rider: Rider }>(),
     [editing, setEditing] = useState<Rider>(),
     [removing, setRemoving] = useState<Rider>(),
+    [documents, setDocuments] = useState<Rider>(),
     toast = useToast(),
     rows = vm.riders.map((rider) => {
-      const on = duty.isOnDuty(rider);
-      return { rider, on, status: riderStatus(rider, on) };
+      const on = rider.onDuty === true;
+      return { rider, on };
     }),
-    count = (s: RiderStatus) => rows.filter((r) => r.status === s).length,
-    shown = tab === "all" ? rows : rows.filter((r) => r.status === tab),
-    onDuty = rows.filter((r) => r.on),
-    first = (n: string) => n.split(/\s+/)[0],
-    known = vm.riders.filter((r) => r.deliveriesToday !== undefined),
-    dutyNote = onDuty
-      .map(
-        (r) =>
-          `${first(r.rider.name)}${r.status === "delivering" ? " on a delivery" : r.status === "available" ? " free" : ""}`,
-      )
-      .join(" · ");
+    onDuty = rows.filter((r) => r.on);
+  if (vm.loading) return <LoadingPlaceholder label="Loading riders" />;
   return (
     <ScreenSurface>
-      <CountTabs
-        label="Riders"
-        value={tab}
-        onChange={setTab}
-        tabs={[
-          { id: "all", label: "All riders", count: rows.length },
-          { id: "available", label: "Available", count: count("available") },
-          {
-            id: "delivering",
-            label: "On a delivery",
-            count: count("delivering"),
-          },
-          { id: "off", label: "Off duty", count: count("off") },
-        ]}
-      />
       {vm.error && (
         <ToastAlert severity="error" sx={{ mt: 2 }}>
           {vm.error}
@@ -185,27 +122,18 @@ function OwnRidersView() {
             sx={{
               display: "grid",
               gap: 2.5,
-              gridTemplateColumns: { xs: "1fr", md: "repeat(3, 1fr)" },
+              gridTemplateColumns: { xs: "1fr", sm: "repeat(2, 1fr)" },
             }}
           >
             <StatTile
               label="On duty now"
-              value={rows.length ? `${onDuty.length} of ${rows.length}` : "—"}
-              note={dutyNote || undefined}
+              value={rows.length && rows.every((row) => row.rider.onDuty !== undefined) ? `${onDuty.length} of ${rows.length}` : "—"}
+              note="Riders currently marked on duty"
             />
             <StatTile
               label="Deliveries today"
-              value={
-                known.length
-                  ? known.reduce((n, r) => n + (r.deliveriesToday ?? 0), 0)
-                  : "—"
-              }
-              note="All reached the train on time"
-            />
-            <StatTile
-              label="Avg handover"
-              value="—"
-              note="Pickup at counter to coach"
+              value={vm.deliveriesToday ?? "—"}
+              note="Deliveries recorded today"
             />
           </Box>
           <Box sx={{ ...cardSx, overflow: "hidden" }}>
@@ -221,19 +149,18 @@ function OwnRidersView() {
                 Turn a rider off when they leave for the day
               </Typography>
             </Box>
-            {shown.length ? (
+            {rows.length ? (
               <Box component="table" sx={tableSx}>
                 <thead>
                   <tr>
                     <th>Rider</th>
-                    <th>Status</th>
                     <th>Today</th>
                     <th>On duty</th>
                     <th aria-label="Actions" />
                   </tr>
                 </thead>
                 <tbody>
-                  {shown.map(({ rider, on, status }) => (
+                  {rows.map(({ rider, on }) => (
                     <tr key={rider.id}>
                       <td>
                         <Box
@@ -272,16 +199,23 @@ function OwnRidersView() {
                           </Box>
                         </Box>
                       </td>
-                      <td>
-                        <StatusBadge status={status} />
-                      </td>
                       <td style={{ fontWeight: 600 }}>
                         {rider.deliveriesToday ?? "—"}
                       </td>
                       <td>
                         <ToggleSwitch
                           checked={on}
-                          onChange={(_, v) => duty.setOnDuty(rider.id, v)}
+                          disabled={!!updatingStatus || rider.onDuty === undefined || !rider.statusId}
+                          onChange={async (_, status) => {
+                            setUpdatingStatus(rider.id);
+                            try {
+                              await setRiderStatus({ id: rider.statusId!, status }).unwrap();
+                            } catch (error) {
+                              toast.error(errorMessage(error));
+                            } finally {
+                              setUpdatingStatus(undefined);
+                            }
+                          }}
                           slotProps={{
                             input: {
                               "aria-label": `${rider.name} on duty`,
@@ -333,6 +267,14 @@ function OwnRidersView() {
       >
         <MenuItem
           onClick={() => {
+            setDocuments(menu?.rider);
+            setMenu(undefined);
+          }}
+        >
+          View documents
+        </MenuItem>
+        <MenuItem
+          onClick={() => {
             setEditing(menu?.rider);
             setMenu(undefined);
           }}
@@ -353,7 +295,8 @@ function OwnRidersView() {
         rider={editing}
         onClose={() => setEditing(undefined)}
         onSave={async (rider, change) => {
-          const failure = await vm.editRider(rider.id, change);
+          if (!rider.statusId) return "This rider has no public ID, so their details cannot be updated.";
+          const failure = await vm.editRider(rider.statusId, change);
           if (!failure) toast.success("Rider updated.");
           return failure;
         }}
@@ -367,6 +310,7 @@ function OwnRidersView() {
           return failure;
         }}
       />
+      <RiderDocumentsDialog rider={documents} onClose={() => setDocuments(undefined)} />
     </ScreenSurface>
   );
 }

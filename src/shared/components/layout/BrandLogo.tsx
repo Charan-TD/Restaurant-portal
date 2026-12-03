@@ -4,18 +4,20 @@ import Image from "next/image";
 export function BrandLogo({
   size,
   radius = Math.round(size * 0.22),
+  height = size,
 }: {
   size: number;
   radius?: number;
+  height?: number;
 }) {
   return (
     <Image
       src="/logo.jpg"
       alt="TrainDhaba"
       width={size}
-      height={size}
+      height={height}
       priority
-      style={{ display: "block", borderRadius: radius }}
+      style={{ display: "block", borderRadius: radius, objectFit: "cover" }}
     />
   );
 }

@@ -17,6 +17,7 @@ import {
   type FilterOption,
 } from "../components/CustomerToolbar";
 import { ListFooter } from "../components/ListFooter";
+import { LoadingPlaceholder } from "@/shared/components/LoadingPlaceholder";
 import {
   useCustomersViewModel,
   type CustomerFilter,
@@ -52,6 +53,8 @@ const seatOf = (order?: { coach?: string; seat?: string }) => {
 /** Customers who ordered from the restaurant, with their latest order. */
 export function CustomersListView() {
   const vm = useCustomersViewModel();
+
+  if (vm.loading && !vm.rows.length) return <LoadingPlaceholder label="Loading customers" />;
 
   return (
     <>

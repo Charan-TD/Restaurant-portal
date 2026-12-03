@@ -13,6 +13,7 @@ import { useGetInsightsMetricsQuery } from "../services/insightsApi";
 import { Notice, errorText } from "../components/SettlementParts";
 import { OwnRidersInsights } from "./OwnRidersInsights";
 import { TrainDhabaRidersInsights } from "./TrainDhabaRidersInsights";
+import { LoadingPlaceholder } from "@/shared/components/LoadingPlaceholder";
 
 const RANGE_TABS = INSIGHTS_PERIODS.map((id) => ({ id, label: PERIOD_LABEL[id] }));
 const REFRESH_MS = 60_000;
@@ -37,7 +38,7 @@ export function InsightsView() {
       {DEMO_MODE ? (
         <Notice>Insights are not available in demo mode.</Notice>
       ) : isLoading ? (
-        <Notice>Loading Insights…</Notice>
+        <LoadingPlaceholder label="Loading insights" />
       ) : !data ? (
         <Notice error>{errorText(error)}</Notice>
       ) : data.model === "own" ? (

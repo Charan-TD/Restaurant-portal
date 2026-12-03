@@ -16,7 +16,7 @@ export function PortalHeader() {
         borderBottom: `1px solid ${tokens.color.border}`,
       }}
     >
-      <Box sx={{ width: 72, height: 72, flexShrink: 0 }}>
+      <Box sx={{ width: 72, height: 72, flexShrink: 0, overflow: "hidden", bgcolor: "#ff5b00", "& img": { transform: "scale(1.25)" } }}>
         <BrandLogo size={72} radius={0} />
       </Box>
       <Box sx={{ ml: 2 }}>

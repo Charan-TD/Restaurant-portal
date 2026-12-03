@@ -1,8 +1,9 @@
 "use client";
+import { LoadingImage } from "@/shared/components/LoadingImage";
 import { useState, type ReactNode } from "react";
 import NextLink from "next/link";
 import { useRouter } from "next/navigation";
-import { Avatar, Box, ButtonBase, Typography } from "@mui/material";
+import { Box, ButtonBase, Typography } from "@mui/material";
 import AccountBalanceOutlined from "@mui/icons-material/AccountBalanceOutlined";
 import ChevronRight from "@mui/icons-material/ChevronRight";
 import DescriptionOutlined from "@mui/icons-material/DescriptionOutlined";
@@ -163,20 +164,9 @@ export function ProfileLayout({ vm }: { vm: ProfileViewModel }) {
     >
       <Box sx={{ ...paneSx, p: 2 }}>
         <Box sx={{ display: "flex", alignItems: "center", gap: 1.5, p: 1.5 }}>
-          <Avatar
-            src={details?.logoUrl}
-            variant="rounded"
-            sx={{
-              width: 56,
-              height: 56,
-              borderRadius: "12px",
-              bgcolor: tokens.color.muted,
-              color: tokens.color.text,
-              fontWeight: 800,
-            }}
-          >
-            {vendor.initials}
-          </Avatar>
+          <Box sx={{ position: "relative", width: 56, height: 56, flexShrink: 0, borderRadius: "12px", bgcolor: tokens.color.muted, color: tokens.color.text, fontWeight: 800 }}>
+            <LoadingImage src={details?.logoUrl} loading={vm.detailsLoading} fallback={vendor.initials} />
+          </Box>
           <Box sx={{ minWidth: 0 }}>
             <Typography noWrap sx={{ fontWeight: 700, fontSize: 16 }}>
               {name || "Restaurant name not added"}

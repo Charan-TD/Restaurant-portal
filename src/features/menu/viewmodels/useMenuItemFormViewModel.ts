@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
   emptyMenuItemForm,
@@ -15,6 +15,7 @@ import {
   useCreateMenuItemMutation,
   useGetMenuItemQuery,
   useLazyListMenuCategoriesQuery,
+  useListMenuCategoriesQuery,
   useListMenuItemsQuery,
   useListCategoryNamesQuery,
   useListQtyTypesQuery,
@@ -26,7 +27,6 @@ import {
   useListAddOnsQuery,
   type RestaurantAddOn,
 } from "../services/addOnApi";
-import { addOnSets, quantitySets } from "../models/menuSets";
 import { useToast } from "@/core/providers/ToastProvider";
 import { menuErrorMessage } from "./menuErrors";
 const NO_NAMES: string[] = [];
@@ -40,6 +40,7 @@ export function useMenuItemFormViewModel(id?: string) {
     itemQuery = useGetMenuItemQuery(id ?? "", { skip: !id }),
     // Suggestions are optional; typing a category still works without them.
     namesQuery = useListCategoryNamesQuery(),
+    categoryQuery = useListMenuCategoriesQuery(),
     // Add-ons are optional; the item can still be saved without them.
     addOnsQuery = useListAddOnsQuery(),
     [fetchCategories] = useLazyListMenuCategoriesQuery(),
@@ -60,13 +61,23 @@ export function useMenuItemFormViewModel(id?: string) {
     categories = namesQuery.data?.categories ?? NO_NAMES,
     subsByCategory = namesQuery.data?.subsByCategory ?? NO_SUBS,
     addOns = addOnsQuery.data ?? NO_ADDONS;
-  const quantityChoices = useMemo(() => quantitySets(otherItems ?? [], id), [otherItems, id]),
-    addOnChoices = useMemo(() => addOnSets(otherItems ?? [], id), [otherItems, id]);
   const form = useForm<MenuItemForm>({
     resolver: zodResolver(menuItemFormSchema),
     defaultValues: emptyMenuItemForm(),
     mode: "onTouched",
   });
+  const selectedCategory = useWatch({ control: form.control, name: "category" }) ?? "";
+  const suggestedAddOns = useMemo(() => {
+    const categoryId = categoryQuery.data?.categories.find(
+      (category) => category.name.trim().toLowerCase() === selectedCategory.trim().toLowerCase(),
+    )?.id;
+    return categoryId ? addOns.filter((addOn) => addOn.categoryId === categoryId) : [];
+  }, [addOns, categoryQuery.data, selectedCategory]);
+  const addOnChoices = useMemo(() => suggestedAddOns.map((addOn) => ({
+    key: addOn.id,
+    ids: [addOn.id],
+    usedIn: (otherItems ?? []).filter((item) => item.id !== id && item.addOnIds.includes(addOn.id)).length,
+  })), [suggestedAddOns, otherItems, id]);
   // Fill the form once the item has loaded.
   useEffect(() => {
     if (id && itemQuery.data) form.reset(toMenuItemForm(itemQuery.data));
@@ -171,7 +182,7 @@ export function useMenuItemFormViewModel(id?: string) {
     categories,
     subsByCategory,
     addOns,
-    quantityChoices,
+    suggestedAddOns,
     addOnChoices,
     qtyOptions,
     addQtyType,

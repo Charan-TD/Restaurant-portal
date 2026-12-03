@@ -16,6 +16,8 @@ import { isRedesignedPath } from "@/shared/components/actions/redesignedPaths";
 import { useRidersOwner } from "@/features/riders/viewmodels/useRidersOwner";
 import { AppNavbar } from "../components/AppNavbar";
 import { usePortalShellViewModel } from "../viewmodels/usePortalShellViewModel";
+import { LoadingPlaceholder } from "@/shared/components/LoadingPlaceholder";
+import { usePortal } from "@/core/providers/PortalProvider";
 const paperSx = {
   width: SIDEBAR_WIDTH,
   boxSizing: "border-box",
@@ -23,6 +25,7 @@ const paperSx = {
 } as const;
 export function AppShell({ children }: { children: ReactNode }) {
   const vm = usePortalShellViewModel(),
+    { restoring } = usePortal(),
     // New orders ring on every page, not only the Orders screen.
     alerts = useNewOrderAlerts(),
     pathname = usePathname(),
@@ -31,7 +34,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     // Only restaurants with their own riders manage riders; for TrainDhaba's
     // riders (or until the server says which) the section stays hidden.
     items = ownRiders ? railItems : railItems.filter((i) => i.id !== "riders");
-  if (!vm.authenticated) return null; // Redirecting to /login.
+  if (!vm.authenticated) return restoring ? <LoadingPlaceholder label="Restoring your session" /> : null;
   const sidebar = (
     <AppSidebar
       items={items}

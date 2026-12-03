@@ -16,14 +16,15 @@ export function useRidersViewModel({ skip = DEMO_MODE } = {}) {
     [update] = useUpdateRiderMutation(),
     [remove] = useRemoveRiderMutation();
   return {
-    riders: useMemo(() => data ?? [], [data]),
+    riders: useMemo(() => data?.riders ?? [], [data]),
+    deliveriesToday: data?.deliveriesToday,
     loading: isLoading,
     error: error ? errorMessage(error) : "",
     adding,
     /** Resolves to an error message, or "" once the change is saved. */
-    editRider: async (id: string, change: { name: string; phone: string }) => {
+    editRider: async (id: string, changes: FormData) => {
       try {
-        await update({ id, ...change }).unwrap();
+        await update({ id, changes }).unwrap();
         return "";
       } catch (e) {
         return errorMessage(e);

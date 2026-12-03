@@ -21,7 +21,7 @@ export function useProfileViewModel() {
   const portal = usePortal(),
     vendor = useVendorProfile(),
     // The page still shows what the login already told us if this fails.
-    { data: details = null, refetch } = useGetRestaurantDetailsQuery(
+    { data: details = null, refetch, isLoading: detailsLoading } = useGetRestaurantDetailsQuery(
       undefined,
       { skip: DEMO_MODE },
     ),
@@ -103,6 +103,7 @@ export function useProfileViewModel() {
   return {
     vendor,
     details,
+    detailsLoading,
     /** Read straight from the profile, so it shows even if it loads late. */
     email: details?.email || vendor.email,
     form,
