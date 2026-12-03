@@ -1,4 +1,5 @@
 "use client";
+import { LoadingPlaceholder } from "@/shared/components/LoadingPlaceholder";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Box, Typography } from "@mui/material";
@@ -7,6 +8,7 @@ import LocalOfferOutlined from "@mui/icons-material/LocalOfferOutlined";
 import NotificationsNoneOutlined from "@mui/icons-material/NotificationsNoneOutlined";
 import PersonOutlineOutlined from "@mui/icons-material/PersonOutlineOutlined";
 import ShoppingBagOutlined from "@mui/icons-material/ShoppingBagOutlined";
+import RestaurantMenuOutlined from "@mui/icons-material/RestaurantMenuOutlined";
 import { cardSx, tokens } from "@/core/theme/tokens";
 import { CommonButton } from "@/shared/components/actions/CommonButton";
 import { ScreenSurface } from "@/shared/components/layout/ScreenSurface";
@@ -20,26 +22,36 @@ import {
 } from "../viewmodels/useAlertPreferences";
 import { useNotificationsViewModel } from "../viewmodels/useNotificationsViewModel";
 
-type TabId = "all" | "orders" | "payments" | "offers" | "account";
+type TabId = "all" | "orders" | "payments" | "menu" | "offers" | "account";
 
 const TABS: { id: TabId; label: string }[] = [
   { id: "all", label: "All" },
   { id: "orders", label: "Orders" },
   { id: "payments", label: "Payments" },
+  { id: "menu", label: "Menu" },
   { id: "offers", label: "Offers" },
   { id: "account", label: "Account" },
 ];
 
 const tabOf = (source: AlertSource): TabId =>
-  source === "settings" || source === "profile" ? "account" : source;
+  source === "other" ? "all" : source === "settings" || source === "profile" ? "account" : source;
 
 const ICONS: Record<TabId, { icon: typeof ShoppingBagOutlined; color: string; bg: string }> = {
   all: { icon: NotificationsNoneOutlined, color: tokens.color.info, bg: tokens.color.infoBg },
   orders: { icon: ShoppingBagOutlined, color: tokens.color.info, bg: tokens.color.infoBg },
   payments: { icon: AccountBalanceWalletOutlined, color: tokens.color.success, bg: tokens.color.successBg },
+  menu: { icon: RestaurantMenuOutlined, color: tokens.color.error, bg: tokens.color.errorBg },
   offers: { icon: LocalOfferOutlined, color: tokens.color.info, bg: tokens.color.infoBg },
   account: { icon: PersonOutlineOutlined, color: tokens.color.primary, bg: tokens.color.primarySubtle },
 };
+
+function dateGroup(iso: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return "EARLIER";
+  const day = (value: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit" }).format(value);
+  const now = Date.now();
+  return day(date) === day(new Date(now)) ? "TODAY" : day(date) === day(new Date(now - 86400000)) ? "YESTERDAY" : "EARLIER";
+}
 
 /** Which alerts this browser gives, as switches. */
 function AlertSettings() {
@@ -140,33 +152,32 @@ export function NotificationsView() {
           <Typography sx={{ flex: 1, fontSize: 13, color: tokens.color.textMuted }}>
             {vm.unreadCount} unread
           </Typography>
-          <CommonButton
-            variant="text"
-            disabled={!vm.unreadCount}
-            onClick={vm.markAllRead}
-            sx={{ minHeight: "36px !important", bgcolor: "transparent !important", color: `${tokens.color.link} !important` }}
-          >
-            Mark all as read
-          </CommonButton>
         </Box>
-        {shown.length === 0 ? (
+        {vm.isLoading ? <LoadingPlaceholder label="Loading notifications" /> : vm.error ? (
+          <Box sx={{ px: 3, py: 5 }}><Typography>Could not load notifications.</Typography><CommonButton onClick={() => vm.retry()}>Retry</CommonButton></Box>
+        ) : shown.length === 0 ? (
           <Typography sx={{ px: 3, py: 5, color: tokens.color.textMuted }}>
             {all.length === 0
               ? "You have no notifications yet."
               : "Nothing in this group."}
           </Typography>
         ) : (
-          shown.map((n) => {
+          shown.map((n, index) => {
             const { icon: Icon, color, bg } = ICONS[tabOf(n.source)];
             return (
+              <Box key={n.id}>
+              {(index === 0 || dateGroup(n.createdAt) !== dateGroup(shown[index - 1].createdAt)) && (
+                <Typography sx={{ px: 4, py: 1.25, fontSize: 10, fontWeight: 700, color: tokens.color.textMuted, borderBottom: `1px solid ${tokens.color.borderSubtle}` }}>
+                  {dateGroup(n.createdAt)}
+                </Typography>
+              )}
               <Box
-                key={n.id}
                 sx={{
                   display: "flex",
                   alignItems: "center",
-                  gap: 2,
+                  gap: 1.5,
                   px: 3,
-                  py: 1.75,
+                  py: 1.5,
                   bgcolor: n.read ? tokens.color.card : tokens.color.sunken,
                   borderBottom: `1px solid ${tokens.color.borderSubtle}`,
                 }}
@@ -183,8 +194,8 @@ export function NotificationsView() {
                 />
                 <Box
                   sx={{
-                    width: 40,
-                    height: 40,
+                    width: 36,
+                    height: 36,
                     flexShrink: 0,
                     display: "grid",
                     placeItems: "center",
@@ -209,19 +220,23 @@ export function NotificationsView() {
                     {n.message}
                   </Typography>
                 </Box>
-                <CommonButton
+                {n.href && <CommonButton
                   variant="outlined"
                   onClick={() => {
-                    vm.markRead(n.id);
-                    router.push(n.href);
+                    if (n.href) router.push(n.href);
                   }}
                 >
-                  Open
-                </CommonButton>
+                  {n.source === "orders" ? "View order" : n.source === "payments" ? "View payments" : n.source === "menu" ? "Update menu" : "Open"}
+                </CommonButton>}
+              </Box>
               </Box>
             );
           })
         )}
+        {vm.hasMore && <Box sx={{ p: 2, textAlign: "center" }}>
+          {vm.loadMoreError && <Typography color="error">Could not load more notifications. Try again.</Typography>}
+          <CommonButton disabled={vm.loadingMore} onClick={() => void vm.loadMore()}>{vm.loadingMore ? "Loading…" : "Load more"}</CommonButton>
+        </Box>}
       </Box>
       <AlertSettings />
       </Box>

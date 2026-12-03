@@ -1,4 +1,5 @@
 "use client";
+import { LoadingPlaceholder } from "@/shared/components/LoadingPlaceholder";
 import { useId, useRef, useState } from "react";
 import {
   Box,
@@ -372,6 +373,7 @@ export function OffersView() {
       toast.error(errorMessage(e));
     }
   }
+  if (isFetching && !data) return <LoadingPlaceholder label="Loading offers" />;
   return (
     <Box
       sx={{

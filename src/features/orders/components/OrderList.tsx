@@ -1,4 +1,5 @@
 "use client";
+import { LoadingPlaceholder } from "@/shared/components/LoadingPlaceholder";
 import { Box, ButtonBase, InputBase, Typography } from "@mui/material";
 import SearchRounded from "@mui/icons-material/SearchRounded";
 import TwoWheelerOutlined from "@mui/icons-material/TwoWheelerOutlined";
@@ -105,7 +106,7 @@ export function OrderList({ ws, now }: { ws: OrdersWorkspace; now: number }) {
           </ButtonBase>
         </Box>
       )}
-      {ws.list.length === 0 ? (
+      {ws.tab === "past" && ws.pastLoading && ws.list.length === 0 ? <LoadingPlaceholder label="Loading past orders" rows={3} /> : ws.list.length === 0 ? (
         <Typography sx={{ px: 2.5, pb: 3, fontSize: 14, color: tokens.color.textMuted }}>
           {ws.tab === "past" && ws.pastLoading
             ? "Loading past orders…"

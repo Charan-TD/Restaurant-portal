@@ -1,4 +1,5 @@
 "use client";
+import { LoadingPlaceholder } from "@/shared/components/LoadingPlaceholder";
 import { useState } from "react";
 import { Box, ButtonBase, InputBase, Menu, MenuItem, Typography } from "@mui/material";
 import ExpandMoreRounded from "@mui/icons-material/ExpandMoreRounded";
@@ -344,7 +345,7 @@ export function ReviewsPane() {
           </Menu>
         </Box>
         <Box>
-          {reviews.length === 0 ? (
+          {isFetching && !reviews.length ? <LoadingPlaceholder label="Loading reviews" rows={3} /> : reviews.length === 0 ? (
             <Typography sx={{ py: 4, textAlign: "center", fontSize: 14, color: tokens.color.textMuted }}>
               {isFetching ? "Loading reviews…" : "No reviews here yet."}
             </Typography>

@@ -1,4 +1,5 @@
 "use client";
+import { LoadingPlaceholder } from "@/shared/components/LoadingPlaceholder";
 import { Box, Typography } from "@mui/material";
 import { tokens } from "@/core/theme/tokens";
 import { formatRupees } from "@/shared/utils/format";
@@ -128,7 +129,7 @@ export function TrainDhabaRidersInsights({
               />
             </TableScroll>
           ) : earnings.isLoading ? (
-            <Notice>Loading…</Notice>
+            <LoadingPlaceholder label="Loading earnings" rows={2} />
           ) : (
             <Notice error>{errorText(earnings.error)}</Notice>
           )}
@@ -138,14 +139,14 @@ export function TrainDhabaRidersInsights({
             <>
               <SumRow label={`Total sale value · ${s.totalOrders} orders`} value={formatRupees(s.totalSale)} />
               <SumRow label={`Undelivered · ${s.undelivered.orders} orders`} value={formatRupees(s.undelivered.amount)} tone="error" />
-              <SumRow label="TrainDhaba balance" value={`− ${formatRupees(s.traindhabaBalance)}`} tone="error" line />
+              <SumRow label="TrainDhaba commission" value={formatRupees(s.traindhabaBalance)} tone="error" line />
               <SumRow label="Final settled" value={formatRupees(s.earnings)} tone="success" strong line />
               <Typography sx={{ mt: 1, fontSize: 11, color: tokens.color.textMuted }}>
                 Undelivered orders are not paid. This is calculated from delivered orders; it is not a record of a bank transfer.
               </Typography>
             </>
           ) : settlement.isLoading ? (
-            <Notice>Loading…</Notice>
+            <LoadingPlaceholder label="Loading settlement" rows={2} />
           ) : (
             <Notice error>{errorText(settlement.error)}</Notice>
           )}

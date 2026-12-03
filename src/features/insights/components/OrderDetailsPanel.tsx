@@ -1,4 +1,5 @@
 "use client";
+import { LoadingPlaceholder } from "@/shared/components/LoadingPlaceholder";
 import type { ReactNode } from "react";
 import { Box, ButtonBase, Drawer, IconButton, Typography } from "@mui/material";
 import CloseRounded from "@mui/icons-material/CloseRounded";
@@ -30,7 +31,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-function Line({ label, children, rule }: { label: string; children: ReactNode; rule?: boolean }) {
+function Line({ label, children }: { label: string; children: ReactNode }) {
   return (
     <Box
       sx={{
@@ -40,7 +41,6 @@ function Line({ label, children, rule }: { label: string; children: ReactNode; r
         gap: 2,
         py: 0.75,
         fontSize: 13,
-        ...(rule && { mt: 0.75, pt: 1.5, borderTop: `1px solid ${tokens.color.borderSubtle}` }),
       }}
     >
       <Box component="span" sx={{ color: tokens.color.textMuted }}>
@@ -66,8 +66,8 @@ function Pill({ children, fg, bg }: { children: ReactNode; fg: string; bg: strin
 
 /**
  * One order in full, in a panel from the right: passenger and train, items,
- * payment and earnings, and the timeline the server has timestamps for.
- * Total orders reads the restaurant's own figures (order value, fee, earnings);
+ * payment, and the timeline the server has timestamps for.
+ * Total orders reads the restaurant's order value;
  * the other cards (Total sale value, COD, Prepaid, Undelivered) read the
  * customer-price order, which has the customer's total and no earnings.
  * Report an issue and Download invoice do nothing yet.
@@ -124,7 +124,7 @@ export function OrderDetailsPanel({
       </Box>
       {!d ? (
         <Box sx={{ flex: 1, px: 2.5 }}>
-          {error ? <Notice error>{errorText(error)}</Notice> : <Notice>Loading order…</Notice>}
+          {error ? <Notice error>{errorText(error)}</Notice> : <LoadingPlaceholder label="Loading order" rows={2} />}
         </Box>
       ) : (
         <>
@@ -160,7 +160,7 @@ export function OrderDetailsPanel({
                 </Box>
               ))}
             </Section>
-            <Section title={"customer" in d ? "PAYMENT" : "PAYMENT & EARNINGS"}>
+            <Section title="PAYMENT">
               <Line label={"customer" in d ? "Order total" : "Order value"}>
                 {"customer" in d ? (d.total == null ? dash : formatRupees(d.total)) : d.orderValue == null ? dash : formatRupees(d.orderValue)}
               </Line>
@@ -178,16 +178,6 @@ export function OrderDetailsPanel({
                 )}
               </Line>
               {d.rider && <Line label="Rider">{d.rider}</Line>}
-              {!("customer" in d) && (
-                <>
-                  <Line label="TrainDhaba fee">{d.fee ? `−${formatRupees(d.fee)}` : dash}</Line>
-                  <Line label="Your earning" rule>
-                    <Box component="span" sx={{ color: delivered ? tokens.color.success : tokens.color.textMuted }}>
-                      {delivered ? formatRupees(d.earning) : "Not paid"}
-                    </Box>
-                  </Line>
-                </>
-              )}
             </Section>
             <Section title="ORDER TIMELINE">
               {d.timeline.map((step, i) => (

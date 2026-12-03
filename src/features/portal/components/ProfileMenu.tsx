@@ -13,7 +13,6 @@ export function ProfileMenu({ vm }: { vm: PortalShellViewModel }) {
       <IconButton
         aria-label={`Open profile of ${vm.vendorName}`}
         onClick={() => {
-          vm.notifications.markSourceRead("profile");
           router.push(PROFILE_HREF);
         }}
         sx={{ p: 0.25 }}

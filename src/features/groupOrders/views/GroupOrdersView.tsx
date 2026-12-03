@@ -14,6 +14,7 @@ import { GroupOrderTile } from "../components/GroupOrderTile";
 import { parse } from "../components/groupOrderFormat";
 import { readyAt, tabOf, type GroupOrder, type GroupOrderTab } from "../models/groupOrder";
 import { useGroupOrdersViewModel } from "../viewmodels/useGroupOrdersViewModel";
+import { LoadingPlaceholder } from "@/shared/components/LoadingPlaceholder";
 
 const tabs: { id: GroupOrderTab; label: string; count?: boolean; empty: string }[] = [
   { id: "upcoming", label: "Upcoming", count: true, empty: "No upcoming group orders." },
@@ -74,6 +75,7 @@ export function GroupOrdersView() {
         }),
       onAssignRider: (o: GroupOrder, rider: Parameters<typeof vm.assignRider>[1]) => vm.assignRider(o.id, rider),
     };
+  if (vm.loading) return <LoadingPlaceholder label="Loading group orders" />;
   return (
     <Box>
       <Box

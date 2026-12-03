@@ -1,4 +1,5 @@
 "use client";
+import { LoadingPlaceholder } from "@/shared/components/LoadingPlaceholder";
 import { useState } from "react";
 import { Box, ButtonBase, InputBase, Typography } from "@mui/material";
 import ArrowBackRounded from "@mui/icons-material/ArrowBackRounded";
@@ -171,7 +172,7 @@ function Detail({ id, onBack }: { id: string; onBack: () => void }) {
       </Box>
       <Box sx={{ p: 3, display: "grid", gap: 2 }}>
         {error && <ToastAlert severity="error">{errorMessage(error)}</ToastAlert>}
-        {isLoading && <Typography sx={{ fontSize: 14, color: tokens.color.textMuted }}>Loading…</Typography>}
+        {isLoading && <LoadingPlaceholder label="Loading complaint" rows={2} />}
         {c && (
           <>
             <Box sx={{ p: 2, borderRadius: "12px", bgcolor: tokens.color.page }}>
@@ -334,7 +335,7 @@ export function ComplaintsPane() {
           </Box>
         </Box>
         <Box>
-          {!data || data.rows.length === 0 ? (
+          {isFetching && !data ? <LoadingPlaceholder label="Loading complaints" rows={3} /> : !data || data.rows.length === 0 ? (
             <Typography sx={{ py: 4, textAlign: "center", fontSize: 14, color: tokens.color.textMuted }}>
               {isFetching ? "Loading complaints…" : "No complaints here."}
             </Typography>

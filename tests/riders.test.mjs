@@ -28,3 +28,11 @@ test("documents are JPG, PNG or PDF up to 5 MB", () => {
   assert.ok(docProblem({ type: "image/webp", size: 1000 }));
   assert.ok(docProblem({ type: "image/png", size: 6 * 1024 * 1024 }));
 });
+
+test("rider document numbers follow the current API formats", () => {
+  const base = { name: "Ravi", phone: "9876543210" };
+  assert.deepEqual(riderProblems({ ...base, licenseNumber: "AB1234567890123", rcNumber: "SAMPLE-RC", policeClearanceNumber: "ABC123456789012" }), {});
+  assert.ok(riderProblems({ ...base, licenseNumber: "invalid" }).licenseNumber);
+  assert.ok(riderProblems({ ...base, rcNumber: "12345678901" }).rcNumber);
+  assert.ok(riderProblems({ ...base, policeClearanceNumber: "invalid" }).policeNumber);
+});

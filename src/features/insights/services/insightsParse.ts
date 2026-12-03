@@ -255,7 +255,7 @@ export function parseOrder(body: unknown, id: string): InsightOrderDetail {
       return {
         name: text(r.item_name) ?? "Item",
         quantity: num(r.quantity),
-        price: num(r.customer_price),
+        price: num(r.price ?? r.customer_price),
         fee: num(r.traindhaba_commission_amount),
         earning: num(r.restaurant_earning),
       };

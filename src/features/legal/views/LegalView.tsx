@@ -62,19 +62,16 @@ export function LegalView({ document }: { document: LegalDocument }) {
       <Box>
         <Box
           component="nav"
-          aria-label="Breadcrumb"
+          aria-label="Page navigation"
           sx={{ maxWidth: 1360, mx: "auto", boxSizing: "border-box", px: 3, py: 2.5, display: "flex", alignItems: "center", gap: 2 }}
         >
           <ButtonBase
+            aria-label="Go back"
             onClick={() => (window.history.length > 1 ? router.back() : router.push("/register"))}
             sx={{ gap: 1, fontSize: 22, lineHeight: "28px", fontWeight: 700, color: tokens.color.link }}
           >
             <ChevronLeftRounded sx={{ fontSize: 28 }} />
-            Register
           </ButtonBase>
-          <Typography component="span" aria-hidden sx={{ fontSize: 22, lineHeight: "28px", color: tokens.color.textMuted }}>
-            /
-          </Typography>
           <Typography component="span" aria-current="page" sx={{ fontSize: 22, lineHeight: "28px", color: tokens.color.textMuted }}>
             {title}
           </Typography>

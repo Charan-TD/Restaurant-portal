@@ -1,4 +1,5 @@
 "use client";
+import { DelayedLoading } from "@/shared/components/DelayedLoading";
 import { useState } from "react";
 import { Box, ButtonBase, Skeleton, Typography } from "@mui/material";
 import { ToggleSwitch } from "@/shared/components/form/ToggleSwitch";
@@ -104,9 +105,9 @@ export function HoursPane() {
           ))}
         </Box>
         {vm.loading ? (
-          Array.from({ length: 7 }, (_, i) => (
+          <DelayedLoading>{Array.from({ length: 7 }, (_, i) => (
             <Skeleton key={i} height={52} sx={{ my: 0.5 }} />
-          ))
+          ))}</DelayedLoading>
         ) : mode === "same" ? (
           <Box sx={{ display: "flex", alignItems: "center", gap: 2, py: 1 }}>
             <Typography sx={{ width: 120, fontWeight: 600 }}>Every day</Typography>

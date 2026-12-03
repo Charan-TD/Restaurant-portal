@@ -17,13 +17,12 @@ import {
   GENDERS,
   PHOTO_MAX_BYTES,
   PHOTO_TYPES,
-  VEHICLE_TYPES,
   docProblem,
   riderProblems,
   type RiderForm,
 } from "../models/rider";
 
-type DocKey = "aadhaar" | "license" | "rc" | "pan";
+type DocKey = "aadhaar" | "license" | "rc" | "pan" | "police";
 /** The documents the API takes, in the order the design lists them. */
 const DOCS: {
   key: DocKey;
@@ -37,6 +36,7 @@ const DOCS: {
   { key: "license", title: "Driving licence", hint: "Must be valid", required: true, numberLabel: "Licence number", numberPlaceholder: "Licence number" },
   { key: "rc", title: "Vehicle RC", hint: "RC book or card", required: true, numberLabel: "RC number", numberPlaceholder: "RC number" },
   { key: "pan", title: "PAN card", hint: "Optional", required: false, numberLabel: "PAN number", numberPlaceholder: "ABCDE1234F" },
+  { key: "police", title: "Police clearance", hint: "Optional · up to 2 MB", required: false, numberLabel: "Police clearance number", numberPlaceholder: "ABC123456789012" },
 ];
 const accept = ".jpg,.jpeg,.png,.pdf," + DOC_TYPES.join(",");
 
@@ -126,7 +126,7 @@ function DocRow({
   );
 }
 
-/** The Add rider card beside the rider list: photo, contact, vehicle and documents. */
+/** The Add rider card beside the rider list: photo, contact and documents. */
 export function AddRiderPanel({
   saving,
   onAdd,
@@ -139,12 +139,9 @@ export function AddRiderPanel({
     empty = {
       name: "",
       phone: "",
-      email: "",
       dob: "",
       gender: "",
-      vehicleType: "",
-      vehicleNumber: "",
-      numbers: { aadhaar: "", license: "", rc: "", pan: "" } as Record<DocKey, string>,
+      numbers: { aadhaar: "", license: "", rc: "", pan: "", police: "" } as Record<DocKey, string>,
     },
     [form, setForm] = useState(empty),
     [photo, setPhoto] = useState<File>(),
@@ -162,19 +159,18 @@ export function AddRiderPanel({
       name: form.name.trim(),
       phone: form.phone,
       photo,
-      email: form.email,
       dob: form.dob,
       gender: form.gender,
-      vehicleType: form.vehicleType,
-      vehicleNumber: form.vehicleNumber.trim().toUpperCase(),
       aadhaarNumber: form.numbers.aadhaar,
       panNumber: form.numbers.pan.toUpperCase(),
       licenseNumber: form.numbers.license.trim(),
       rcNumber: form.numbers.rc.trim(),
+      policeClearanceNumber: form.numbers.police.trim(),
       aadhaarFile: files.aadhaar,
       panFile: files.pan,
       licenseFile: files.license,
       rcFile: files.rc,
+      policeClearanceFile: files.police,
     }),
     problems = riderProblems(payload()),
     // The design asks for the mobile number and every required document.
@@ -195,14 +191,14 @@ export function AddRiderPanel({
   function choosePhoto(file?: File) {
     if (!file) return;
     if (!PHOTO_TYPES.includes(file.type))
-      return setPhotoError("Choose a JPG, PNG or WEBP picture.");
+      return setPhotoError("Choose a JPG or PNG picture.");
     if (file.size > PHOTO_MAX_BYTES)
-      return setPhotoError("The picture must be 2 MB or smaller.");
+      return setPhotoError("The picture must be 5 MB or smaller.");
     setPhotoError("");
     setPhoto(file);
   }
   function chooseDoc(key: DocKey, file: File) {
-    const problem = docProblem(file);
+    const problem = docProblem(file) || (key === "police" && file.size > 2 * 1024 * 1024 ? "The file must be 2 MB or smaller." : "");
     setDocErrors((e) => ({ ...e, [key]: problem }));
     if (!problem) setFiles((f) => ({ ...f, [key]: file }));
   }
@@ -219,7 +215,18 @@ export function AddRiderPanel({
     setDocErrors({});
     setSubmitted(false);
   }
-  const err = (key: string) => (submitted ? problems[key] : undefined);
+  const err = (key: string) => {
+    const values: Record<string, string> = {
+      name: form.name,
+      phone: form.phone,
+      aadhaarNumber: form.numbers.aadhaar,
+      licenseNumber: form.numbers.license,
+      rcNumber: form.numbers.rc,
+      panNumber: form.numbers.pan,
+      policeNumber: form.numbers.police,
+    };
+    return submitted || values[key]?.trim() ? problems[key] : undefined;
+  };
   return (
     <Box
       component="form"
@@ -261,7 +268,7 @@ export function AddRiderPanel({
             <input
               hidden
               type="file"
-              accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
+              accept=".jpg,.jpeg,.png,image/jpeg,image/png"
               onChange={(e) => {
                 choosePhoto(e.target.files?.[0]);
                 e.target.value = "";
@@ -317,53 +324,12 @@ export function AddRiderPanel({
             {err("phone") ?? "We send an OTP to this number to verify the rider."}
           </FormHelperText>
         </FormField>
-        <FormField label="Email (optional)" htmlFor="rider-email">
-          <CommonTextField
-            id="rider-email"
-            type="email"
-            value={form.email}
-            onChange={(e) => set("email", e.target.value)}
-            placeholder="rider@example.com"
-            error={!!err("email")}
-            helperText={err("email")}
-          />
-        </FormField>
         <Box sx={{ display: "grid", gap: 2, gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr)" }}>
           <FormField label="Date of birth" htmlFor="rider-dob">
-            <CommonTextField
-              id="rider-dob"
-              type="date"
-              value={form.dob}
-              onChange={(e) => set("dob", e.target.value)}
-              slotProps={{
-                htmlInput: { max: new Date().toISOString().slice(0, 10) },
-              }}
-            />
+            <CommonTextField id="rider-dob" type="date" value={form.dob} onChange={(e) => set("dob", e.target.value)} slotProps={{ htmlInput: { max: new Date().toISOString().slice(0, 10) } }} />
           </FormField>
           <FormField label="Gender" htmlFor="rider-gender">
-            <CommonSelect
-              id="rider-gender"
-              value={form.gender}
-              options={GENDERS}
-              onChange={(e) => set("gender", e.target.value)}
-            />
-          </FormField>
-          <FormField label="Vehicle type" htmlFor="rider-vehicle-type">
-            <CommonSelect
-              id="rider-vehicle-type"
-              value={form.vehicleType}
-              options={VEHICLE_TYPES}
-              onChange={(e) => set("vehicleType", e.target.value)}
-            />
-          </FormField>
-          <FormField label="Vehicle number" htmlFor="rider-vehicle-number">
-            <CommonTextField
-              id="rider-vehicle-number"
-              value={form.vehicleNumber}
-              onChange={(e) => set("vehicleNumber", e.target.value)}
-              placeholder="AP00AB1234"
-              slotProps={{ htmlInput: { maxLength: 20 } }}
-            />
+            <CommonSelect id="rider-gender" value={form.gender} options={GENDERS} onChange={(e) => set("gender", e.target.value)} />
           </FormField>
         </Box>
         <Box>
@@ -403,7 +369,7 @@ export function AddRiderPanel({
               error={!!err(d.key + "Number")}
               helperText={err(d.key + "Number")}
               slotProps={{
-                htmlInput: { "aria-label": d.numberLabel, maxLength: 30 },
+                htmlInput: { "aria-label": d.numberLabel, maxLength: d.key === "rc" ? 10 : 30 },
               }}
             />
           </Box>

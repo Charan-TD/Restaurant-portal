@@ -7,11 +7,16 @@ import {
   DialogContent,
   DialogContentText,
   DialogTitle,
+  List,
+  ListItem,
+  ListItemText,
+  Typography,
 } from "@mui/material";
 import { COUNTRY_CODE } from "@/features/onboarding/models/registration";
 import { ToastAlert } from "@/core/providers/ToastProvider";
 import { CommonButton } from "@/shared/components/actions/CommonButton";
 import { CommonTextField } from "@/shared/components/form/CommonTextField";
+import VisibilityOutlined from "@mui/icons-material/VisibilityOutlined";
 import { FormField, prefixAdornment } from "@/shared/components/form/FormField";
 import type { Rider } from "../models/rider";
 
@@ -145,6 +150,50 @@ export function RemoveRiderDialog({
         >
           {busy ? "Removing…" : "Remove rider"}
         </CommonButton>
+      </DialogActions>
+    </Dialog>
+  );
+}
+
+/** Lists the signed document links returned by GET /restaurant/riders. */
+export function RiderDocumentsDialog({
+  rider,
+  onClose,
+}: {
+  rider?: Rider;
+  onClose: () => void;
+}) {
+  const documents = rider?.documents ?? [];
+  return (
+    <Dialog open={!!rider} onClose={onClose} fullWidth maxWidth="xs">
+      <DialogTitle>{rider ? `${rider.name} · Documents` : "Rider documents"}</DialogTitle>
+      <DialogContent dividers sx={{ p: 0 }}>
+        {documents.length ? (
+          <List disablePadding>
+            {documents.map((document) => (
+              <ListItem
+                key={document.title}
+                divider
+                secondaryAction={document.url ? (
+                  <CommonButton
+                    size="small"
+                    startIcon={<VisibilityOutlined />}
+                    onClick={() => window.open(document.url, "_blank", "noopener,noreferrer")}
+                  >
+                    View
+                  </CommonButton>
+                ) : <Typography sx={{ color: "text.secondary", fontSize: 13 }}>Not uploaded</Typography>}
+              >
+                <ListItemText primary={document.title} />
+              </ListItem>
+            ))}
+          </List>
+        ) : (
+          <DialogContentText sx={{ p: 3 }}>No rider documents are available.</DialogContentText>
+        )}
+      </DialogContent>
+      <DialogActions>
+        <CommonButton onClick={onClose}>Close</CommonButton>
       </DialogActions>
     </Dialog>
   );

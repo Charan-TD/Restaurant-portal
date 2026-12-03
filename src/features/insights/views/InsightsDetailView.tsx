@@ -1,4 +1,5 @@
 "use client";
+import { LoadingPlaceholder } from "@/shared/components/LoadingPlaceholder";
 import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -386,7 +387,7 @@ export function InsightsDetailView({ kind }: { kind: DetailKind }) {
           {DEMO_MODE ? (
             <Notice>Insights are not available in demo mode.</Notice>
           ) : isLoading ? (
-            <Notice>Loading orders…</Notice>
+            <LoadingPlaceholder label="Loading orders" rows={3} />
           ) : error && !data ? (
             <Notice error>
               {forbidden

@@ -1,4 +1,5 @@
 "use client";
+import { LoadingPlaceholder } from "@/shared/components/LoadingPlaceholder";
 import { ToggleSwitch } from "@/shared/components/form/ToggleSwitch";
 import { useEffect, useMemo, useState } from "react";
 import {
@@ -15,7 +16,7 @@ import {
   createFilterOptions,
   Box,
   Button,
-  CircularProgress,
+  Chip,
   ButtonBase,
   IconButton,
   MenuItem,
@@ -50,7 +51,7 @@ import {
   type RestaurantAddOn,
 } from "../services/addOnApi";
 import { CopyRail, SetCard } from "../components/CopyRail";
-import { quantitySummary, type AddOnSet, type QuantitySet } from "../models/menuSets";
+import { quantitySummary, type AddOnSet } from "../models/menuSets";
 import { useMenuItemFormViewModel } from "../viewmodels/useMenuItemFormViewModel";
 type NumberName =
   "price" | "discountedPrice" | "taxRate" | "preparationMinutes";
@@ -180,18 +181,6 @@ type CreateAddOn = (
   price: number,
   image: File | null,
 ) => Promise<string>;
-
-const addOnBox = {
-  height: 44,
-  boxSizing: "border-box",
-  display: "flex",
-  alignItems: "center",
-  px: 1.5,
-  fontSize: 14,
-  borderRadius: tokens.radius.input,
-  border: `1.5px solid ${tokens.color.borderInput}`,
-  bgcolor: tokens.color.card,
-} as const;
 
 /** The small square photo of an add-on; tap it to choose or change the picture. */
 function AddOnPhoto({
@@ -418,12 +407,13 @@ function DraftAddOn({
 function AddOnsField({
   control,
   addOns,
+  suggestedAddOns,
   choices,
   onCreate,
 }: {
   control: Control<MenuItemForm>;
   addOns: RestaurantAddOn[];
-  /** Add-on sets other dishes already use, offered to copy. */
+  suggestedAddOns: RestaurantAddOn[];
   choices: AddOnSet[];
   onCreate: CreateAddOn;
 }) {
@@ -454,15 +444,16 @@ function AddOnsField({
                 Customer can pick any
               </Typography>
             </Box>
-            {!showEditor && ticked.length > 0 && (
-              <SetCard
-                title="Add-ons"
-                summary={ticked.map((a) => `${a.name} +${formatRupees(a.price)}`).join(", ")}
-                actions={[
-                  { label: "Edit", onClick: () => setEditing(true) },
-                  { label: "Remove all", onClick: () => field.onChange([]) },
-                ]}
-              />
+            {ticked.length > 0 && (
+              <Box sx={{ p: 1.5, border: `1px solid ${tokens.color.border}`, borderRadius: tokens.radius.input }}>
+                <Box sx={{ display: "flex", alignItems: "center", gap: 1, mb: 1 }}>
+                  <Typography sx={{ px: 1.25, height: 28, display: "inline-flex", alignItems: "center", borderRadius: "10px", bgcolor: "#ffead9", color: "#b54708", fontSize: 12, fontWeight: 700 }}>Selected {ticked.length}</Typography>
+                  <ButtonBase onClick={() => field.onChange([])} sx={{ height: 28, px: 1.5, border: `1px solid ${tokens.color.borderInput}`, borderRadius: "999px", color: tokens.color.text, bgcolor: "#fff", fontSize: 12, fontWeight: 600 }}>Clear all</ButtonBase>
+                </Box>
+                <Box sx={{ display: "flex", flexWrap: "wrap", gap: 0.75 }}>
+                  {ticked.map((addon) => <Chip key={addon.id} size="small" variant="outlined" label={`${addon.name} +${formatRupees(addon.price)}`} onDelete={() => field.onChange(field.value.filter((id) => id !== addon.id))} />)}
+                </Box>
+              </Box>
             )}
             {showEditor && (
             <>
@@ -472,37 +463,17 @@ function AddOnsField({
               Add a photo so passengers can see the add-on
             </Typography>
             <Box sx={{ display: "grid", gap: 1.25 }}>
-              {ticked.map((a) => (
-                <Box key={a.id} sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-                  <AddOnPhoto url={a.imageUrl} label={`${a.name} picture`} />
-                  <Box sx={{ ...addOnBox, flex: 1, minWidth: 0 }}>
-                    <Typography noWrap sx={{ fontSize: 14 }}>
-                      {a.name}
-                    </Typography>
-                  </Box>
-                  <Box sx={{ ...addOnBox, width: 120, flexShrink: 0, gap: 1 }}>
-                    <Box sx={{ color: tokens.color.textMuted }}>₹</Box>
-                    {a.price}
-                  </Box>
-                  <IconButton
-                    aria-label={`Remove ${a.name}`}
-                    onClick={() =>
-                      field.onChange(field.value.filter((id) => id !== a.id))
-                    }
-                    sx={removeSx}
-                  >
-                    <CloseOutlined fontSize="small" />
-                  </IconButton>
-                </Box>
-              ))}
               {drafts.map((key) => (
                 <DraftAddOn
                   key={key}
                   taken={field.value}
-                  suggestions={addOns}
+                  suggestions={suggestedAddOns}
                   onPickSaved={(a) => field.onChange([...field.value, a.id])}
                   onCreate={onCreate}
-                  onRemove={() => setDrafts((d) => d.filter((k) => k !== key))}
+                  onRemove={() => {
+                    setDrafts((d) => d.filter((k) => k !== key));
+                    if (drafts.length === 1) setEditing(false);
+                  }}
                 />
               ))}
             </Box>
@@ -517,7 +488,7 @@ function AddOnsField({
             >
               Add add-on
             </Button>
-            {!drafts.length && (
+            {!drafts.length && ticked.length > 0 && (
               <Button size="small" onClick={() => setEditing(false)} sx={linkButtonSx}>
                 Done
               </Button>
@@ -525,13 +496,13 @@ function AddOnsField({
             </>
             )}
             <CopyRail
-              label="Copy from other items"
+              label="Suggested add-ons for this category"
               cards={choices
                 .filter((set) => names(set))
                 .map((set) => ({
                   key: set.key,
-                  title: "Add-ons",
-                  summary: names(set),
+                  title: set.ids.map((id) => addOns.find((a) => a.id === id)?.name).filter(Boolean).join(", "),
+                  summary: set.ids.map((id) => addOns.find((a) => a.id === id)).filter((a): a is RestaurantAddOn => !!a).map((a) => formatRupees(a.price)).join(" ? "),
                   usedIn: set.usedIn,
                   checked: has(set),
                   onToggle: () =>
@@ -542,6 +513,11 @@ function AddOnsField({
                     ),
                 }))}
             />
+            {choices.length === 0 && (
+              <Typography sx={{ mt: 2, fontSize: 12, color: tokens.color.textMuted }}>
+                No suggested add-ons for this category. You can create one below.
+              </Typography>
+            )}
             {!showEditor && (
               <Button
                 size="small"
@@ -570,15 +546,9 @@ function AddOnsField({
 function QuantitiesField({
   control,
   options,
-  choices,
-  onCreateType,
 }: {
   control: Control<MenuItemForm>;
   options: string[];
-  /** Quantity sets other dishes already use, offered to copy. */
-  choices: QuantitySet[];
-  /** Saves a new quantity type to the restaurant's list; resolves to an error message or "". */
-  onCreateType: (name: string) => Promise<string>;
 }) {
   const [editing, setEditing] = useState(false);
   return (
@@ -593,10 +563,7 @@ function QuantitiesField({
           update = (i: number, change: Partial<QuantityRow>) =>
             field.onChange(rows.map((r, j) => (j === i ? { ...r, ...change } : r)));
         const named = rows.filter((r) => r.name.trim()),
-          showEditor = editing || !!fieldState.error,
-          same = (set: QuantitySet) =>
-            rows.length === set.rows.length &&
-            set.rows.every((r, i) => rows[i].name === r.name && rows[i].price === r.price);
+          showEditor = editing || !!fieldState.error;
         return (
           <div>
             <Box sx={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 1 }}>
@@ -622,7 +589,7 @@ function QuantitiesField({
                   priceError = errors?.[i]?.price?.message;
                 return (
                   <Box key={i}>
-                    <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+                    <Box sx={{ display: "flex", alignItems: "flex-start", gap: 1 }}>
                       <Box sx={{ flex: 1, minWidth: 0 }}>
                         <ComboField
                           id={`menu-quantity-${i}`}
@@ -684,7 +651,7 @@ function QuantitiesField({
                       <IconButton
                         aria-label={`Remove ${row.name || "quantity"}`}
                         onClick={() => field.onChange(rows.filter((_, j) => j !== i))}
-                        sx={removeSx}
+                        sx={{ ...removeSx, mt: 0.5 }}
                       >
                         <CloseOutlined fontSize="small" />
                       </IconButton>
@@ -699,20 +666,6 @@ function QuantitiesField({
               })}
             </Box>
             )}
-            <CopyRail
-              label="Copy from other items"
-              cards={choices.map((set) => ({
-                key: set.key,
-                title: "Quantity",
-                summary: quantitySummary(set.rows, formatRupees),
-                usedIn: set.usedIn,
-                checked: same(set),
-                onToggle: () => {
-                  field.onChange(same(set) ? [] : set.rows.map((r) => ({ ...r })));
-                  setEditing(false);
-                },
-              }))}
-            />
             {!showEditor && (
               <Button
                 size="small"
@@ -723,7 +676,7 @@ function QuantitiesField({
                 }}
                 sx={linkButtonSx}
               >
-                Create your own quantity
+                Add quantity
               </Button>
             )}
             {showEditor && (
@@ -736,20 +689,7 @@ function QuantitiesField({
               >
                 Add quantity
               </Button>
-              <NewQtyType
-                options={options}
-                onCreate={onCreateType}
-                onCreated={(name) => {
-                  // Fill an empty row if there is one, otherwise add a row for it.
-                  const empty = rows.findIndex((r) => !r.name.trim());
-                  field.onChange(
-                    empty >= 0
-                      ? rows.map((r, j) => (j === empty ? { ...r, name } : r))
-                      : [...rows, { name, price: null }],
-                  );
-                }}
-              />
-              {!fieldState.error && (
+              {rows.length > 0 && !fieldState.error && (
                 <Button size="small" onClick={() => setEditing(false)} sx={linkButtonSx}>
                   Done
                 </Button>
@@ -760,90 +700,6 @@ function QuantitiesField({
         );
       }}
     />
-  );
-}
-/**
- * "+ New quantity type": names a way of selling not in the list yet (e.g.
- * Family Pack), saves it to the restaurant's list at once and adds it to the dish.
- */
-function NewQtyType({
-  options,
-  onCreate,
-  onCreated,
-}: {
-  options: string[];
-  onCreate: (name: string) => Promise<string>;
-  onCreated: (name: string) => void;
-}) {
-  const [open, setOpen] = useState(false),
-    [name, setName] = useState(""),
-    [error, setError] = useState(""),
-    [busy, setBusy] = useState(false);
-  if (!open)
-    return (
-      <Button size="small" startIcon={<AddOutlined />} onClick={() => setOpen(true)} sx={linkButtonSx}>
-        New quantity type
-      </Button>
-    );
-  const existing = options.find((o) => o.toLowerCase() === name.trim().toLowerCase());
-  const save = async () => {
-    const clean = name.trim();
-    if (!clean || busy) return;
-    setBusy(true);
-    const problem = await onCreate(clean);
-    setBusy(false);
-    if (problem) {
-      setError(problem);
-      return;
-    }
-    onCreated(existing ?? clean);
-    setName("");
-    setError("");
-    setOpen(false);
-  };
-  return (
-    <Box sx={{ flexBasis: "100%", mt: 1.25, p: 1.5, border: 1, borderColor: tokens.color.border, borderRadius: tokens.radius.input, display: "grid", gap: 1 }}>
-      <CommonTextField
-        autoFocus
-        value={name}
-        placeholder="e.g. Family Pack, 750 ml"
-        onChange={(e) => {
-          setName(e.target.value);
-          setError("");
-        }}
-        onKeyDown={(e) => {
-          if (e.key === "Enter") {
-            e.preventDefault();
-            void save();
-          }
-        }}
-        error={!!error}
-        helperText={
-          error ||
-          (existing
-            ? `${existing} is already in your list; it will be added to this dish.`
-            : "Saved to your quantity types now, for this and other dishes.")
-        }
-        slotProps={{ htmlInput: { maxLength: 255, "aria-label": "New quantity type name" } }}
-      />
-      <Box sx={{ display: "flex", gap: 1 }}>
-        <CommonButton variant="contained" size="small" disabled={!name.trim() || busy} onClick={() => void save()}>
-          {busy ? "Saving…" : existing ? "Use it" : "Save quantity type"}
-        </CommonButton>
-        <CommonButton
-          variant="text"
-          size="small"
-          disabled={busy}
-          onClick={() => {
-            setOpen(false);
-            setName("");
-            setError("");
-          }}
-        >
-          Cancel
-        </CommonButton>
-      </Box>
-    </Box>
   );
 }
 /** A small blue text button, e.g. Add new category. */
@@ -1254,9 +1110,7 @@ export function MenuItemFormView({
           </Alert>
         )}
         {vm.loading ? (
-          <Box sx={{ display: "grid", placeItems: "center", py: 8 }}>
-            <CircularProgress aria-label="Loading menu item" />
-          </Box>
+          <LoadingPlaceholder label="Loading menu item" />
         ) : vm.loadError ? (
           <Alert
             severity="error"
@@ -1509,12 +1363,11 @@ export function MenuItemFormView({
                 <QuantitiesField
                   control={control}
                   options={vm.qtyOptions.length ? vm.qtyOptions : [...qtyTypes]}
-                  choices={vm.quantityChoices}
-                  onCreateType={vm.addQtyType}
                 />
                 <AddOnsField
                   control={control}
                   addOns={vm.addOns}
+                  suggestedAddOns={vm.suggestedAddOns}
                   choices={vm.addOnChoices}
                   onCreate={vm.createAddOn}
                 />

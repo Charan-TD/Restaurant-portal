@@ -107,6 +107,12 @@ test('order details: delivered keeps earnings, undelivered is not paid',()=>{
   assert.equal(u.rider,null);
   assert.equal(u.earning,0);
 });
+test('order details read item price from the restaurant order response',()=>{
+  const d=parseOrder(ok({ord_id:'ORD-BKZQ-714350',status:'DELIVERED',items:[{item_name:'34634',quantity:1,price:2465,category_name:'tiffins',quantity_type:'250 ml',addon:null}],payment_and_earnings:{order_value:2465,payment:'COD',rider:{name:'Jannu Ramcharan'}}}),'ORD-BKZQ-714350');
+  assert.equal(d.items[0].price,2465);
+  assert.equal(d.orderValue,2465);
+  assert.equal(d.rider,'Jannu Ramcharan');
+});
 test('the customer-price order has the customer total, add-ons and no earnings',()=>{
   const d=parseCustomerOrder(ok({ord_id:'ORD-ABCD1234',status:'DELIVERED',date_time:'2026-11-20T14:46:48.188+05:30',passenger_details:{name:'Asha',phone:'9876543210',train:{number:'12723',name:'Telangana Express'},coach:'S3',seat:'46',delivery_station:{name:'Vijayawada Junction',code:'BZA'}},items:[{item_name:'Veg Biryani',quantity:1,category_name:'Meals',quantity_type:null,addon:[{name:'Raita',qty:2}]}],payment_and_earnings:{total:'180.00',payment:'COD',rider:{name:'Ravi'}},order_timeline:[{event:'ORDER_PLACED',label:'Order placed',timestamp:'2026-11-20T14:46:48.188+05:30'}]}),'X');
   assert.equal(d.customer,true);

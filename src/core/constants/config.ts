@@ -64,8 +64,7 @@ export const API_PATHS = {
   insights: "/api/v1/restaurant/insights",
   /** Payments: /summary, /breakdown, /history, /history/{id}, /regular-payout, /emergency-payout. */
   payments: "/api/v1/restaurant/payments",
-  // The backend has no notifications endpoint yet.
-  notifications: undefined as string | undefined,
+  notifications: "/api/notifications",
 } as const;
 /**
  * Public URL that menu picture storage paths are appended to, e.g. the

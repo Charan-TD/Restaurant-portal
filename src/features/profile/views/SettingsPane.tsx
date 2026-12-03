@@ -1,8 +1,7 @@
 "use client";
 import { useState, type ReactNode } from "react";
-import { Box, ButtonBase, Typography } from "@mui/material";
+import { Box, ButtonBase, Dialog, Typography } from "@mui/material";
 import ChevronRight from "@mui/icons-material/ChevronRight";
-import ExpandMoreOutlined from "@mui/icons-material/ExpandMoreOutlined";
 import { tokens } from "@/core/theme/tokens";
 import { ToggleSwitch } from "@/shared/components/form/ToggleSwitch";
 import { useAlertPreferences } from "@/features/notifications/viewmodels/useAlertPreferences";
@@ -117,19 +116,11 @@ export function SettingsPane() {
                     : "The password you use to sign in to this portal"}
                 </Typography>
               </Box>
-              {open ? (
-                <ExpandMoreOutlined sx={{ color: tokens.color.textSubtle }} />
-              ) : (
-                <ChevronRight sx={{ color: tokens.color.textSubtle }} />
-              )}
+              <ChevronRight sx={{ color: tokens.color.textSubtle }} />
             </ButtonBase>
-            {open && (
-              <Box
-                sx={{ p: 2, borderTop: `1px solid ${tokens.color.borderSubtle}` }}
-              >
-                <ChangePasswordCard />
-              </Box>
-            )}
+            <Dialog open={open} onClose={() => setOpen(false)} fullWidth maxWidth="xs" slotProps={{ paper: { sx: { borderRadius: "16px" } } }}>
+              {open && <ChangePasswordCard onClose={() => setOpen(false)} />}
+            </Dialog>
           </Box>
         </Box>
       </Box>
