@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Box, ButtonBase, Typography } from "@mui/material";
 import AddOutlined from "@mui/icons-material/AddOutlined";
 import ChevronRight from "@mui/icons-material/ChevronRight";
+import PushPinOutlined from "@mui/icons-material/PushPinOutlined";
 import ExpandMoreOutlined from "@mui/icons-material/ExpandMoreOutlined";
 import { tokens } from "@/core/theme/tokens";
 import { CommonButton } from "@/shared/components/actions/CommonButton";
@@ -110,6 +111,9 @@ export function CategoryRail({
   addOnsCount,
   addOnsActive,
   onOpenAddOns,
+  pinnedCount,
+  pinnedActive,
+  onOpenPinned,
 }: {
   categories: CategoryNode[];
   selected: string | null;
@@ -122,9 +126,13 @@ export function CategoryRail({
   addOnsCount: number;
   addOnsActive: boolean;
   onOpenAddOns: () => void;
+  pinnedCount: number;
+  pinnedActive: boolean;
+  onOpenPinned: () => void;
 }) {
   const [addingCategory, setAddingCategory] = useState(false),
-    [addingSub, setAddingSub] = useState(false);
+    [addingSub, setAddingSub] = useState(false),
+    [collapsed, setCollapsed] = useState<string | null>(null);
   return (
     <Box
       component="nav"
@@ -147,24 +155,66 @@ export function CategoryRail({
           bgcolor: tokens.color.primary,
         }}
       />
+      <ButtonBase
+        onClick={() => { setCollapsed(null); onOpenPinned(); }}
+        aria-current={pinnedActive}
+        sx={{
+          ...rowSx,
+          fontWeight: 600,
+          color: pinnedActive ? tokens.color.primary : tokens.color.text,
+          bgcolor: pinnedActive ? tokens.color.primarySubtle : "transparent",
+          "&:hover": { bgcolor: pinnedActive ? tokens.color.primarySubtle : tokens.color.muted },
+        }}
+      >
+        <PushPinOutlined sx={{ fontSize: 18 }} />
+        <Box component="span" sx={{ flex: 1 }}>
+          Pinned items
+        </Box>
+        <Count value={pinnedCount} />
+      </ButtonBase>
+      <Box
+        sx={{
+          mt: 0.5,
+          pt: 0,
+        }}
+      >
+        <ButtonBase
+          onClick={() => { setCollapsed(null); onOpenAddOns(); }}
+          sx={{
+            ...rowSx,
+            fontWeight: 600,
+            color: addOnsActive ? tokens.color.primary : tokens.color.text,
+            bgcolor: addOnsActive ? tokens.color.primarySubtle : "transparent",
+            "&:hover": { bgcolor: tokens.color.muted },
+          }}
+        >
+          <Box component="span" sx={{ flex: 1 }}>
+            Add-ons
+          </Box>
+          <Count value={addOnsCount} />
+        </ButtonBase>
+      </Box>
+      <Box sx={{ my: 1.5, borderTop: `1px solid ${tokens.color.borderSubtle}` }} />
       <Box sx={{ display: "grid", gap: 0.5 }}>
         {categories.map((category) => {
-          const open = !addOnsActive && selected === category.name;
+          const active = !addOnsActive && !pinnedActive && selected === category.name;
+          const open = active && collapsed !== category.name;
           return (
             <Box key={category.name}>
               <ButtonBase
                 aria-expanded={open}
                 onClick={() => {
-                  onSelect(category.name);
+                  if (active) setCollapsed(open ? category.name : null);
+                  else { setCollapsed(null); onSelect(category.name); }
                   setAddingSub(false);
                 }}
                 sx={{
                   ...rowSx,
                   fontWeight: 600,
-                  color: open ? tokens.color.primary : tokens.color.text,
-                  bgcolor: open ? tokens.color.primarySubtle : "transparent",
+                  color: active ? tokens.color.primary : tokens.color.text,
+                  bgcolor: active ? tokens.color.primarySubtle : "transparent",
                   "&:hover": {
-                    bgcolor: open ? tokens.color.primarySubtle : tokens.color.muted,
+                    bgcolor: active ? tokens.color.primarySubtle : tokens.color.muted,
                   },
                 }}
               >
@@ -291,29 +341,7 @@ export function CategoryRail({
           </ButtonBase>
         )}
       </Box>
-      <Box
-        sx={{
-          mt: 3,
-          pt: 2,
-          borderTop: `1px solid ${tokens.color.borderSubtle}`,
-        }}
-      >
-        <ButtonBase
-          onClick={onOpenAddOns}
-          sx={{
-            ...rowSx,
-            fontWeight: 600,
-            color: addOnsActive ? tokens.color.primary : tokens.color.text,
-            bgcolor: addOnsActive ? tokens.color.primarySubtle : "transparent",
-            "&:hover": { bgcolor: tokens.color.muted },
-          }}
-        >
-          <Box component="span" sx={{ flex: 1 }}>
-            Add-ons
-          </Box>
-          <Count value={addOnsCount} />
-        </ButtonBase>
-      </Box>
+
     </Box>
   );
 }

@@ -52,71 +52,7 @@ export const menuImageUrl = (path: string | undefined) =>
       ? `${MENU_IMAGE_BASE_URL}/${path.split("/").map(encodeURIComponent).join("/")}`
       : null;
 // Demo mode keeps a small in-memory menu.
-let demoItems: MenuItem[] = [
-  {
-    id: "demo-1",
-    name: "Hyderabadi Chicken Dum Biryani",
-    description: "Slow-cooked chicken biryani with raita.",
-    price: 250,
-    discountedPrice: 225,
-    taxRate: 5,
-    preparationMinutes: 25,
-    foodType: "Non-veg",
-    category: "Main course",
-    quantity: 20,
-    lowStockThreshold: 5,
-    addOnIds: [],
-    qtyType: "",
-    quantities: [],
-    available: true,
-    adminAvailable: null,
-    adminInactiveReason: "",
-    images: [],
-    createdAt: "2026-10-10T07:38:17.328Z",
-  },
-  {
-    id: "demo-2",
-    name: "Paneer Butter Masala",
-    description: "Cottage cheese in a rich tomato gravy.",
-    price: 180,
-    discountedPrice: null,
-    taxRate: 5,
-    preparationMinutes: 15,
-    foodType: "Veg",
-    category: "Main course",
-    quantity: 3,
-    lowStockThreshold: 5,
-    addOnIds: [],
-    qtyType: "",
-    quantities: [],
-    available: true,
-    adminAvailable: null,
-    adminInactiveReason: "",
-    images: [],
-    createdAt: "2026-10-10T07:40:02.000Z",
-  },
-  {
-    id: "demo-3",
-    name: "Egg Fried Rice",
-    description: "",
-    price: 140,
-    discountedPrice: null,
-    taxRate: 5,
-    preparationMinutes: 12,
-    foodType: "Egg",
-    category: "Rice",
-    quantity: 0,
-    lowStockThreshold: 0,
-    addOnIds: [],
-    qtyType: "",
-    quantities: [],
-    available: false,
-    adminAvailable: null,
-    adminInactiveReason: "",
-    images: [],
-    createdAt: "2026-10-10T07:41:45.000Z",
-  },
-];
+let demoItems: MenuItem[] = [];
 function demoSave(id: string, form: MenuItemForm): MenuItem {
   const current = demoItems.find((item) => item.id === id);
   const item: MenuItem = {
@@ -140,6 +76,7 @@ function demoSave(id: string, form: MenuItemForm): MenuItem {
     available: form.available,
     adminAvailable: current?.adminAvailable ?? null,
     adminInactiveReason: current?.adminInactiveReason ?? "",
+    starred: current?.starred ?? false,
     images: current?.images ?? [],
     createdAt: current?.createdAt ?? new Date().toISOString(),
   };
@@ -282,6 +219,21 @@ async function setMenuItemAvailable(
     data: { owner_is_available: available },
   });
   return { ...current, available };
+}
+/** PATCH /menu-items/{id}/starred: pins or unpins one dish. */
+async function setMenuItemStarred(
+  { id, starred }: { id: string; starred: boolean },
+  send: Send,
+): Promise<void> {
+  if (DEMO_MODE) {
+    demoItems = demoItems.map((i) => (i.id === id ? { ...i, starred } : i));
+    return;
+  }
+  await send({
+    url: `${itemPath(id)}/starred`,
+    method: "patch",
+    data: { is_starred: starred },
+  });
 }
 async function deleteMenuItem(id: string, send: Send): Promise<void> {
   if (DEMO_MODE) {
@@ -758,6 +710,23 @@ export const menuItemApi = baseApi.injectEndpoints({
         }
       },
     }),
+    /** Pins or unpins a dish; the list updates at once and rolls back on failure. */
+    setMenuItemStarred: build.mutation<void, { id: string; starred: boolean }>({
+      queryFn: flow(setMenuItemStarred),
+      async onQueryStarted({ id, starred }, { dispatch, queryFulfilled }) {
+        const patch = dispatch(
+          menuItemApi.util.updateQueryData("listMenuItems", undefined, (list) => {
+            const item = list.find((i) => i.id === id);
+            if (item) item.starred = starred;
+          }),
+        );
+        try {
+          await queryFulfilled;
+        } catch {
+          patch.undo();
+        }
+      },
+    }),
     previewMenuExcel: build.mutation<ExcelPreview, File>({
       queryFn: flow(previewMenuExcel),
     }),
@@ -828,6 +797,7 @@ export const {
   useCreateMenuItemMutation,
   useUpdateMenuItemMutation,
   useSetMenuItemAvailableMutation,
+  useSetMenuItemStarredMutation,
   useDeleteMenuItemMutation,
   useListMenuCategoriesQuery,
   useLazyListMenuCategoriesQuery,

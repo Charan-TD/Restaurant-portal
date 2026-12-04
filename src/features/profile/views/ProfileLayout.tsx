@@ -1,8 +1,9 @@
 "use client";
+import { LoadingImage } from "@/shared/components/LoadingImage";
 import { useState, type ReactNode } from "react";
 import NextLink from "next/link";
 import { useRouter } from "next/navigation";
-import { Avatar, Box, ButtonBase, Typography } from "@mui/material";
+import { Box, ButtonBase, Typography } from "@mui/material";
 import AccountBalanceOutlined from "@mui/icons-material/AccountBalanceOutlined";
 import ChevronRight from "@mui/icons-material/ChevronRight";
 import DescriptionOutlined from "@mui/icons-material/DescriptionOutlined";
@@ -10,18 +11,23 @@ import PlaceOutlined from "@mui/icons-material/PlaceOutlined";
 import ScheduleOutlined from "@mui/icons-material/ScheduleOutlined";
 import StorefrontOutlined from "@mui/icons-material/StorefrontOutlined";
 import LogoutOutlined from "@mui/icons-material/LogoutOutlined";
+import FlagOutlined from "@mui/icons-material/FlagOutlined";
 import StarBorderOutlined from "@mui/icons-material/StarBorderOutlined";
 import TuneOutlined from "@mui/icons-material/TuneOutlined";
 import { cardSx, tokens } from "@/core/theme/tokens";
 import { usePortal } from "@/core/providers/PortalProvider";
 import { useLogoutMutation } from "@/features/auth/services/authApi";
+import { useGetRatingSummaryQuery } from "@/features/customers/services/reviewApi";
 import { DEMO_MODE } from "@/core/constants/config";
 import type { ProfileViewModel } from "../viewmodels/useProfileViewModel";
 import { useChangeRequests } from "../viewmodels/useChangeRequests";
 import { BankPane } from "./BankPane";
 import { DocumentsPane, WARN_DAYS, daysLeft } from "./DocumentsPane";
 import { HoursPane } from "./HoursPane";
+import { useGetComplaintCountsQuery } from "../services/complaintApi";
+import { ComplaintsPane } from "./ComplaintsPane";
 import { LocationPane } from "./LocationPane";
+import { ReviewsPane } from "./ReviewsPane";
 import { SettingsPane } from "./SettingsPane";
 import { RestaurantDetailsPanel } from "./RestaurantDetailsPanel";
 
@@ -31,6 +37,8 @@ type SectionId =
   | "documents"
   | "bank"
   | "hours"
+  | "reviews"
+  | "complaints"
   | "settings";
 
 /** Times are shown in 24 hours, like 09:00. */
@@ -119,6 +127,8 @@ export function ProfileLayout({ vm }: { vm: ProfileViewModel }) {
     [logoutRequest] = useLogoutMutation(),
     [section, setSection] = useState<SectionId>("details"),
     changes = useChangeRequests(),
+    { data: ratings } = useGetRatingSummaryQuery(undefined, { skip: DEMO_MODE }),
+    { data: complaintCounts } = useGetComplaintCountsQuery(undefined, { skip: DEMO_MODE }),
     // Fields whose change is waiting for an admin; the outcome comes as a notification.
     pending = new Set(
       changes.requests
@@ -154,20 +164,9 @@ export function ProfileLayout({ vm }: { vm: ProfileViewModel }) {
     >
       <Box sx={{ ...paneSx, p: 2 }}>
         <Box sx={{ display: "flex", alignItems: "center", gap: 1.5, p: 1.5 }}>
-          <Avatar
-            src={details?.logoUrl}
-            variant="rounded"
-            sx={{
-              width: 56,
-              height: 56,
-              borderRadius: "12px",
-              bgcolor: tokens.color.muted,
-              color: tokens.color.text,
-              fontWeight: 800,
-            }}
-          >
-            {vendor.initials}
-          </Avatar>
+          <Box sx={{ position: "relative", width: 56, height: 56, flexShrink: 0, borderRadius: "12px", bgcolor: tokens.color.muted, color: tokens.color.text, fontWeight: 800 }}>
+            <LoadingImage src={details?.logoUrl} loading={vm.detailsLoading} fallback={vendor.initials} />
+          </Box>
           <Box sx={{ minWidth: 0 }}>
             <Typography noWrap sx={{ fontWeight: 700, fontSize: 16 }}>
               {name || "Restaurant name not added"}
@@ -265,8 +264,20 @@ export function ProfileLayout({ vm }: { vm: ProfileViewModel }) {
           <NavRow
             icon={<StarBorderOutlined />}
             title="Ratings & reviews"
-            hint="What customers said about their orders"
-            href="/customers/feedback"
+            hint={
+              ratings?.average == null
+                ? "What customers said about their orders"
+                : `${ratings.average.toFixed(1)} ★ · ${ratings.total.toLocaleString("en-IN")} ${ratings.total === 1 ? "rating" : "ratings"}`
+            }
+            selected={section === "reviews"}
+            onClick={pick("reviews")}
+          />
+          <NavRow
+            icon={<FlagOutlined />}
+            title="Complaints"
+            hint={`${complaintCounts?.pending ?? 0} need your reply`}
+            selected={section === "complaints"}
+            onClick={pick("complaints")}
           />
           <NavRow
             icon={<TuneOutlined />}
@@ -314,6 +325,8 @@ export function ProfileLayout({ vm }: { vm: ProfileViewModel }) {
           <BankPane details={details} onSaved={vm.reloadDetails} />
         )}
         {section === "hours" && <HoursPane />}
+        {section === "reviews" && <ReviewsPane />}
+        {section === "complaints" && <ComplaintsPane />}
         {section === "settings" && <SettingsPane />}
       </Box>
     </Box>

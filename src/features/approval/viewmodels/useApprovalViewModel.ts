@@ -3,11 +3,38 @@ import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { usePortal } from "@/core/providers/PortalProvider";
 import { API_PATHS, DEMO_MODE } from "@/core/constants/config";
-import { stepIndex } from "@/core/constants/onboarding";
-import { rememberedRegistration } from "@/features/onboarding/services/registrationApi";
+import { setRegistrationToken } from "@/core/api/session";
+import { forgetVerifiedPhone } from "@/features/auth/services/verifiedPhone";
+import {
+  forgetRegistration,
+  rememberedRegistration,
+} from "@/features/onboarding/services/registrationApi";
+import {
+  forgetExtras,
+  setSavedFiles,
+} from "@/features/onboarding/services/registrationExtras";
 import { useLazyGetApprovalQuery } from "../services/approvalApi";
 import type { ApprovalStatus } from "../models/approval";
 import { errorMessage } from "@/shared/utils/errors";
+// The status screen runs on the registration token (valid for two hours, and
+// only for the status lookup). Once the admin approves, review-status still
+// answers 200 with status "accepted" for that token, so the screen keeps
+// showing "Approved". It only reports the result: the vendor gets real access
+// by signing in with the mobile number, which the Log in button does.
+const SIGN_IN_AGAIN =
+  "Your session has ended. If your restaurant has been approved, sign in with your mobile number to open your dashboard.";
+const statusError = (e: unknown) =>
+  (e as { status?: number })?.status === 401 ? SIGN_IN_AGAIN : errorMessage(e);
+// An approved restaurant has no draft left: drop what is saved for it and go
+// to sign in, which gives the restaurant's own access.
+function signInToContinue(router: { replace: (url: string) => void }) {
+  forgetRegistration();
+  forgetExtras();
+  setSavedFiles([]);
+  setRegistrationToken(null);
+  forgetVerifiedPhone();
+  router.replace("/login");
+}
 export function useApprovalViewModel() {
   const [loadApproval] = useLazyGetApprovalQuery(),
     portal = usePortal(),
@@ -35,7 +62,7 @@ export function useApprovalViewModel() {
         if (!active) return;
         // 409: it was never submitted, so carry on with the steps instead.
         if ((e as { status?: number })?.status === 409) router.replace("/register");
-        else setError(errorMessage(e));
+        else setError(statusError(e));
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -51,7 +78,7 @@ export function useApprovalViewModel() {
     try {
       portal.setApproval(await loadApproval(registrationId).unwrap());
     } catch (e) {
-      setError(errorMessage(e));
+      setError(statusError(e));
     } finally {
       setBusy(false);
     }
@@ -67,12 +94,8 @@ export function useApprovalViewModel() {
             : undefined,
       });
   };
-  const updateDocuments = () => {
-    const documents = stepIndex("documents");
-    portal.setCurrentStep(documents);
-    portal.setCompleted((old) => old.filter((i) => i !== documents));
-    router.push("/register");
-  };
+  /** The review page: every step as saved, each with its own Edit button. */
+  const editRegistration = () => router.push("/review");
   /** Opens a step of the registration to change it. */
   const editStep = (step: number) => {
     portal.setCurrentStep(step);
@@ -80,6 +103,8 @@ export function useApprovalViewModel() {
   };
   const continueToDashboard = () =>
     router.push(portal.authenticated ? "/dashboard" : "/login");
+  /** Approved: drops the finished registration and signs in for the restaurant's own access. */
+  const logIn = () => signInToContinue(router);
   /** Leaves the status screen; signing in again brings it back. */
   const close = () => router.push("/login");
   return {
@@ -90,8 +115,9 @@ export function useApprovalViewModel() {
     busy,
     refresh,
     preview,
-    updateDocuments,
+    editRegistration,
     editStep,
     continueToDashboard,
+    logIn,
   };
 }

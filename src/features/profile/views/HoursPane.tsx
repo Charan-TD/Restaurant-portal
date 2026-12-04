@@ -1,10 +1,12 @@
 "use client";
+import { DelayedLoading } from "@/shared/components/DelayedLoading";
 import { useState } from "react";
 import { Box, ButtonBase, Skeleton, Typography } from "@mui/material";
 import { ToggleSwitch } from "@/shared/components/form/ToggleSwitch";
 import { ToastAlert } from "@/core/providers/ToastProvider";
 import { tokens } from "@/core/theme/tokens";
 import { CommonButton } from "@/shared/components/actions/CommonButton";
+import { PrepTimeStepper } from "@/shared/components/form/PrepTimeStepper";
 import { TimeField } from "@/shared/components/form/TimeField";
 import { useWorkingHoursViewModel } from "../viewmodels/useWorkingHoursViewModel";
 import { PaneFooter, SubHeading } from "./PaneParts";
@@ -103,9 +105,9 @@ export function HoursPane() {
           ))}
         </Box>
         {vm.loading ? (
-          Array.from({ length: 7 }, (_, i) => (
+          <DelayedLoading>{Array.from({ length: 7 }, (_, i) => (
             <Skeleton key={i} height={52} sx={{ my: 0.5 }} />
-          ))
+          ))}</DelayedLoading>
         ) : mode === "same" ? (
           <Box sx={{ display: "flex", alignItems: "center", gap: 2, py: 1 }}>
             <Typography sx={{ width: 120, fontWeight: 600 }}>Every day</Typography>
@@ -156,6 +158,15 @@ export function HoursPane() {
               )}
             </Box>
           ))
+        )}
+        {!vm.loading && (
+          <Box sx={{ mt: 2.5, pt: 2.5, borderTop: `1px solid ${tokens.color.borderSubtle}` }}>
+            <SubHeading>Order prep time</SubHeading>
+            <Typography sx={{ mb: 1.5, fontSize: 13, color: tokens.color.textMuted }}>
+              One fixed time for every order. Passengers and riders see food ready time based on this.
+            </Typography>
+            <PrepTimeStepper value={vm.prep} onChange={vm.editPrep} />
+          </Box>
         )}
       </Box>
       <PaneFooter>

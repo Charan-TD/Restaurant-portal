@@ -1,4 +1,5 @@
 "use client";
+import { LoadingPlaceholder } from "@/shared/components/LoadingPlaceholder";
 import { ToggleSwitch } from "@/shared/components/form/ToggleSwitch";
 import { useEffect, useMemo, useState } from "react";
 import {
@@ -15,7 +16,7 @@ import {
   createFilterOptions,
   Box,
   Button,
-  CircularProgress,
+  Chip,
   ButtonBase,
   IconButton,
   MenuItem,
@@ -30,7 +31,6 @@ import AddOutlined from "@mui/icons-material/AddOutlined";
 import EditOutlined from "@mui/icons-material/EditOutlined";
 import CloseOutlined from "@mui/icons-material/CloseOutlined";
 import CameraAltOutlined from "@mui/icons-material/CameraAltOutlined";
-import RemoveOutlined from "@mui/icons-material/RemoveOutlined";
 import { tokens } from "@/core/theme/tokens";
 import { FoodTypeMark } from "@/shared/components/feedback/FoodTypeMark";
 import { CommonButton } from "@/shared/components/actions/CommonButton";
@@ -50,6 +50,8 @@ import {
   ADDON_IMAGE_TYPES,
   type RestaurantAddOn,
 } from "../services/addOnApi";
+import { CopyRail, SetCard } from "../components/CopyRail";
+import { quantitySummary, type AddOnSet } from "../models/menuSets";
 import { useMenuItemFormViewModel } from "../viewmodels/useMenuItemFormViewModel";
 type NumberName =
   "price" | "discountedPrice" | "taxRate" | "preparationMinutes";
@@ -179,18 +181,6 @@ type CreateAddOn = (
   price: number,
   image: File | null,
 ) => Promise<string>;
-
-const addOnBox = {
-  height: 44,
-  boxSizing: "border-box",
-  display: "flex",
-  alignItems: "center",
-  px: 1.5,
-  fontSize: 14,
-  borderRadius: tokens.radius.input,
-  border: `1.5px solid ${tokens.color.borderInput}`,
-  bgcolor: tokens.color.card,
-} as const;
 
 /** The small square photo of an add-on; tap it to choose or change the picture. */
 function AddOnPhoto({
@@ -325,6 +315,8 @@ function DraftAddOn({
           disabled={busy}
           options={options}
           getOptionLabel={(o) => (typeof o === "string" ? o : o.name)}
+          // Saved add-ons can share a name; the id is what tells them apart.
+          getOptionKey={(o) => (typeof o === "string" ? o : o.id)}
           inputValue={name}
           onInputChange={(_, next, reason) => {
             if (reason !== "reset") {
@@ -415,62 +407,73 @@ function DraftAddOn({
 function AddOnsField({
   control,
   addOns,
+  suggestedAddOns,
+  choices,
   onCreate,
 }: {
   control: Control<MenuItemForm>;
   addOns: RestaurantAddOn[];
+  suggestedAddOns: RestaurantAddOn[];
+  choices: AddOnSet[];
   onCreate: CreateAddOn;
 }) {
   const [drafts, setDrafts] = useState<number[]>([]),
-    [counter, setCounter] = useState(0);
+    [counter, setCounter] = useState(0),
+    [editing, setEditing] = useState(false);
   return (
     <Controller
       control={control}
       name="addOnIds"
       render={({ field }) => {
         const ticked = field.value
-          .map((id) => addOns.find((a) => a.id === id))
-          .filter((a): a is RestaurantAddOn => !!a);
+            .map((id) => addOns.find((a) => a.id === id))
+            .filter((a): a is RestaurantAddOn => !!a),
+          showEditor = editing || drafts.length > 0,
+          has = (set: AddOnSet) => set.ids.every((id) => field.value.includes(id)),
+          names = (set: AddOnSet) =>
+            set.ids
+              .map((id) => addOns.find((a) => a.id === id))
+              .filter((a): a is RestaurantAddOn => !!a)
+              .map((a) => `${a.name} +${formatRupees(a.price)}`)
+              .join(", ");
         return (
           <div>
-            <FieldLabel text="Add-ons" />
+            <Box sx={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 1 }}>
+              <FieldLabel text="Add-ons" />
+              <Typography sx={{ fontSize: 11, color: tokens.color.textMuted }}>
+                Customer can pick any
+              </Typography>
+            </Box>
+            {ticked.length > 0 && (
+              <Box sx={{ p: 1.5, border: `1px solid ${tokens.color.border}`, borderRadius: tokens.radius.input }}>
+                <Box sx={{ display: "flex", alignItems: "center", gap: 1, mb: 1 }}>
+                  <Typography sx={{ px: 1.25, height: 28, display: "inline-flex", alignItems: "center", borderRadius: "10px", bgcolor: "#ffead9", color: "#b54708", fontSize: 12, fontWeight: 700 }}>Selected {ticked.length}</Typography>
+                  <ButtonBase onClick={() => field.onChange([])} sx={{ height: 28, px: 1.5, border: `1px solid ${tokens.color.borderInput}`, borderRadius: "999px", color: tokens.color.text, bgcolor: "#fff", fontSize: 12, fontWeight: 600 }}>Clear all</ButtonBase>
+                </Box>
+                <Box sx={{ display: "flex", flexWrap: "wrap", gap: 0.75 }}>
+                  {ticked.map((addon) => <Chip key={addon.id} size="small" variant="outlined" label={`${addon.name} +${formatRupees(addon.price)}`} onDelete={() => field.onChange(field.value.filter((id) => id !== addon.id))} />)}
+                </Box>
+              </Box>
+            )}
+            {showEditor && (
+            <>
             <Typography
               sx={{ mt: -0.5, mb: 1.25, fontSize: 12, color: tokens.color.textMuted }}
             >
               Add a photo so passengers can see the add-on
             </Typography>
             <Box sx={{ display: "grid", gap: 1.25 }}>
-              {ticked.map((a) => (
-                <Box key={a.id} sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-                  <AddOnPhoto url={a.imageUrl} label={`${a.name} picture`} />
-                  <Box sx={{ ...addOnBox, flex: 1, minWidth: 0 }}>
-                    <Typography noWrap sx={{ fontSize: 14 }}>
-                      {a.name}
-                    </Typography>
-                  </Box>
-                  <Box sx={{ ...addOnBox, width: 120, flexShrink: 0, gap: 1 }}>
-                    <Box sx={{ color: tokens.color.textMuted }}>₹</Box>
-                    {a.price}
-                  </Box>
-                  <IconButton
-                    aria-label={`Remove ${a.name}`}
-                    onClick={() =>
-                      field.onChange(field.value.filter((id) => id !== a.id))
-                    }
-                    sx={removeSx}
-                  >
-                    <CloseOutlined fontSize="small" />
-                  </IconButton>
-                </Box>
-              ))}
               {drafts.map((key) => (
                 <DraftAddOn
                   key={key}
                   taken={field.value}
-                  suggestions={addOns}
+                  suggestions={suggestedAddOns}
                   onPickSaved={(a) => field.onChange([...field.value, a.id])}
                   onCreate={onCreate}
-                  onRemove={() => setDrafts((d) => d.filter((k) => k !== key))}
+                  onRemove={() => {
+                    setDrafts((d) => d.filter((k) => k !== key));
+                    if (drafts.length === 1) setEditing(false);
+                  }}
                 />
               ))}
             </Box>
@@ -485,6 +488,50 @@ function AddOnsField({
             >
               Add add-on
             </Button>
+            {!drafts.length && ticked.length > 0 && (
+              <Button size="small" onClick={() => setEditing(false)} sx={linkButtonSx}>
+                Done
+              </Button>
+            )}
+            </>
+            )}
+            <CopyRail
+              label="Suggested add-ons for this category"
+              cards={choices
+                .filter((set) => names(set))
+                .map((set) => ({
+                  key: set.key,
+                  title: set.ids.map((id) => addOns.find((a) => a.id === id)?.name).filter(Boolean).join(", "),
+                  summary: set.ids.map((id) => addOns.find((a) => a.id === id)).filter((a): a is RestaurantAddOn => !!a).map((a) => formatRupees(a.price)).join(" ? "),
+                  usedIn: set.usedIn,
+                  checked: has(set),
+                  onToggle: () =>
+                    field.onChange(
+                      has(set)
+                        ? field.value.filter((id) => !set.ids.includes(id))
+                        : [...new Set([...field.value, ...set.ids])],
+                    ),
+                }))}
+            />
+            {choices.length === 0 && (
+              <Typography sx={{ mt: 2, fontSize: 12, color: tokens.color.textMuted }}>
+                No suggested add-ons for this category. You can create one below.
+              </Typography>
+            )}
+            {!showEditor && (
+              <Button
+                size="small"
+                startIcon={<AddOutlined />}
+                onClick={() => {
+                  setEditing(true);
+                  setDrafts((d) => [...d, counter]);
+                  setCounter((n) => n + 1);
+                }}
+                sx={linkButtonSx}
+              >
+                Create your own add-on
+              </Button>
+            )}
           </div>
         );
       }}
@@ -503,6 +550,7 @@ function QuantitiesField({
   control: Control<MenuItemForm>;
   options: string[];
 }) {
+  const [editing, setEditing] = useState(false);
   return (
     <Controller
       control={control}
@@ -514,21 +562,34 @@ function QuantitiesField({
             | undefined,
           update = (i: number, change: Partial<QuantityRow>) =>
             field.onChange(rows.map((r, j) => (j === i ? { ...r, ...change } : r)));
+        const named = rows.filter((r) => r.name.trim()),
+          showEditor = editing || !!fieldState.error;
         return (
           <div>
-            <FieldLabel text="Quantities" />
-            <Typography
-              sx={{ mt: -0.5, mb: 1.25, fontSize: 12, color: tokens.color.textMuted }}
-            >
-              Add sizes if the dish comes in more than one portion
-            </Typography>
+            <Box sx={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 1 }}>
+              <FieldLabel text="Quantity" />
+              <Typography sx={{ fontSize: 11, color: tokens.color.textMuted }}>
+                Customer picks one
+              </Typography>
+            </Box>
+            {!showEditor && named.length > 0 && (
+              <SetCard
+                title="Quantity"
+                summary={quantitySummary(named, formatRupees)}
+                actions={[
+                  { label: "Edit", onClick: () => setEditing(true) },
+                  { label: "Remove all", onClick: () => field.onChange([]) },
+                ]}
+              />
+            )}
+            {showEditor && (
             <Box sx={{ display: "grid", gap: 1.25 }}>
               {rows.map((row, i) => {
                 const nameError = errors?.[i]?.name?.message,
                   priceError = errors?.[i]?.price?.message;
                 return (
                   <Box key={i}>
-                    <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+                    <Box sx={{ display: "flex", alignItems: "flex-start", gap: 1 }}>
                       <Box sx={{ flex: 1, minWidth: 0 }}>
                         <ComboField
                           id={`menu-quantity-${i}`}
@@ -590,7 +651,7 @@ function QuantitiesField({
                       <IconButton
                         aria-label={`Remove ${row.name || "quantity"}`}
                         onClick={() => field.onChange(rows.filter((_, j) => j !== i))}
-                        sx={removeSx}
+                        sx={{ ...removeSx, mt: 0.5 }}
                       >
                         <CloseOutlined fontSize="small" />
                       </IconButton>
@@ -604,14 +665,37 @@ function QuantitiesField({
                 );
               })}
             </Box>
-            <Button
-              size="small"
-              startIcon={<AddOutlined />}
-              onClick={() => field.onChange([...rows, { name: "", price: null }])}
-              sx={linkButtonSx}
-            >
-              Add quantity
-            </Button>
+            )}
+            {!showEditor && (
+              <Button
+                size="small"
+                startIcon={<AddOutlined />}
+                onClick={() => {
+                  setEditing(true);
+                  if (!rows.length) field.onChange([{ name: "", price: null }]);
+                }}
+                sx={linkButtonSx}
+              >
+                Add quantity
+              </Button>
+            )}
+            {showEditor && (
+            <Box sx={{ display: "flex", gap: 2, flexWrap: "wrap" }}>
+              <Button
+                size="small"
+                startIcon={<AddOutlined />}
+                onClick={() => field.onChange([...rows, { name: "", price: null }])}
+                sx={linkButtonSx}
+              >
+                Add quantity
+              </Button>
+              {rows.length > 0 && !fieldState.error && (
+                <Button size="small" onClick={() => setEditing(false)} sx={linkButtonSx}>
+                  Done
+                </Button>
+              )}
+            </Box>
+            )}
           </div>
         );
       }}
@@ -977,7 +1061,6 @@ function PhotoTile({
   );
 }
 
-const PREP_STEP = 5;
 const SECTION_TITLE = { fontSize: 16, fontWeight: 700, mb: 1.5 } as const;
 
 export function MenuItemFormView({
@@ -1027,9 +1110,7 @@ export function MenuItemFormView({
           </Alert>
         )}
         {vm.loading ? (
-          <Box sx={{ display: "grid", placeItems: "center", py: 8 }}>
-            <CircularProgress aria-label="Loading menu item" />
-          </Box>
+          <LoadingPlaceholder label="Loading menu item" />
         ) : vm.loadError ? (
           <Alert
             severity="error"
@@ -1242,58 +1323,6 @@ export function MenuItemFormView({
             />
             <Controller
               control={control}
-              name="preparationMinutes"
-              render={({ field, fieldState }) => {
-                const minutes = field.value ?? 15,
-                  set = (next: number) =>
-                    field.onChange(Math.min(240, Math.max(PREP_STEP, next)));
-                return (
-                  <Box>
-                    <Typography sx={SECTION_TITLE}>Prep time</Typography>
-                    <Box sx={{ display: "flex", alignItems: "center", gap: 2 }}>
-                      <Box
-                        sx={{
-                          display: "inline-flex",
-                          alignItems: "center",
-                          height: 44,
-                          borderRadius: tokens.radius.input,
-                          border: `1.5px solid ${tokens.color.borderInput}`,
-                        }}
-                      >
-                        <IconButton
-                          aria-label="Less prep time"
-                          onClick={() => set(minutes - PREP_STEP)}
-                        >
-                          <RemoveOutlined fontSize="small" />
-                        </IconButton>
-                        <Typography
-                          sx={{ minWidth: 64, textAlign: "center", fontWeight: 600 }}
-                        >
-                          {minutes} min
-                        </Typography>
-                        <IconButton
-                          aria-label="More prep time"
-                          onClick={() => set(minutes + PREP_STEP)}
-                        >
-                          <AddOutlined fontSize="small" />
-                        </IconButton>
-                      </Box>
-                      <Typography
-                        sx={{ flex: 1, fontSize: 13, color: tokens.color.textMuted }}
-                      >
-                        Time to cook and pack one order. We use it to tell the
-                        rider when to pick up.
-                      </Typography>
-                    </Box>
-                    {fieldState.error && (
-                      <FormHelperText error>{fieldState.error.message}</FormHelperText>
-                    )}
-                  </Box>
-                );
-              }}
-            />
-            <Controller
-              control={control}
               name="available"
               render={({ field }) => (
                 <Box
@@ -1330,7 +1359,7 @@ export function MenuItemFormView({
               >
                 How the dish is sold, and extras passengers can add
               </Typography>
-              <Box sx={{ display: "grid", gap: 2.5 }}>
+              <Box sx={{ display: "grid", gap: 2.5, gridTemplateColumns: "minmax(0, 1fr)" }}>
                 <QuantitiesField
                   control={control}
                   options={vm.qtyOptions.length ? vm.qtyOptions : [...qtyTypes]}
@@ -1338,6 +1367,8 @@ export function MenuItemFormView({
                 <AddOnsField
                   control={control}
                   addOns={vm.addOns}
+                  suggestedAddOns={vm.suggestedAddOns}
+                  choices={vm.addOnChoices}
                   onCreate={vm.createAddOn}
                 />
               </Box>

@@ -8,12 +8,13 @@ import {
   DialogTitle,
   IconButton,
   MenuItem,
-  Tooltip,
+  Menu,
   Typography,
 } from "@mui/material";
 import AddOutlined from "@mui/icons-material/AddOutlined";
-import EditOutlined from "@mui/icons-material/EditOutlined";
-import DeleteOutline from "@mui/icons-material/DeleteOutlined";
+import MoreVert from "@mui/icons-material/MoreVert";
+import SearchOutlined from "@mui/icons-material/SearchOutlined";
+import { tokens } from "@/core/theme/tokens";
 import ExtensionOutlined from "@mui/icons-material/ExtensionOutlined";
 import AddPhotoAlternateOutlined from "@mui/icons-material/AddPhotoAlternateOutlined";
 import { CommonButton } from "@/shared/components/actions/CommonButton";
@@ -27,15 +28,7 @@ import {
   type RestaurantAddOn,
 } from "../services/addOnApi";
 import { MenuItemThumb } from "./MenuItemThumb";
-import { InfoCell, rowSx } from "./InfoCell";
 
-const squareButton = {
-  width: 40,
-  height: 40,
-  borderRadius: "10px",
-  bgcolor: "#f3f4f2",
-  color: "text.secondary",
-} as const;
 
 interface Props {
   addOns: RestaurantAddOn[];
@@ -200,13 +193,20 @@ export function AddOnsPanel({
   onDelete,
 }: Props) {
   const [editing, setEditing] = useState<Editing>(null),
-    [deleting, setDeleting] = useState<RestaurantAddOn | null>(null);
+    [deleting, setDeleting] = useState<RestaurantAddOn | null>(null),
+    [search, setSearch] = useState(""),
+    [actions, setActions] = useState<{ anchor: HTMLElement; addOn: RestaurantAddOn } | null>(null);
+  const visible = addOns.filter((item) => item.name.toLowerCase().includes(search.trim().toLowerCase()));
+  const groups = Array.from(new Set(visible.map((item) => categories.find((c) => c.id === item.categoryId)?.name || "Other"))).sort();
   return (
     <>
-      <Box sx={{ display: "flex", justifyContent: "flex-end", mt: 1 }}>
+      <Box sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 1.5, mb: 2.5 }}>
+        <CommonTextField placeholder="Search add-ons" value={search} onChange={(e) => setSearch(e.target.value)} inputPrefix={<SearchOutlined fontSize="small" />} slotProps={{ htmlInput: { "aria-label": "Search add-ons" } }} sx={{ flex: "1 1 200px", maxWidth: 300, minWidth: 160, "& .MuiOutlinedInput-root": { minHeight: 44 } }} />
+        <Box sx={{ flex: 1 }} />
         <CommonButton
           variant="contained"
           startIcon={<AddOutlined />}
+          sx={{ minHeight: 44, whiteSpace: "nowrap" }}
           onClick={() => setEditing({ addOn: null })}
         >
           Add add-on
@@ -231,61 +231,22 @@ export function AddOnsPanel({
           </Typography>
         </Box>
       ) : (
-        <Box sx={{ display: "grid", gap: 1.5, mt: 2 }}>
-          {addOns.map((addOn) => (
-            <Box
-              key={addOn.id}
-              sx={rowSx("minmax(160px, 1fr) minmax(120px, 1fr) 120px auto")}
-            >
-              <InfoCell
-                first
-                strong
-                value={
-                  <Box sx={{ display: "flex", alignItems: "center", gap: 1.5 }}>
-                    <MenuItemThumb
-                      images={addOn.imageUrl ? [addOn.imageUrl] : []}
-                      name={addOn.name}
-                      size={48}
-                    />
-                    {addOn.name}
-                  </Box>
-                }
-              />
-              <InfoCell
-                value={
-                  categories.find((c) => c.id === addOn.categoryId)?.name ||
-                  addOn.categoryId ||
-                  "–"
-                }
-                caption="Category"
-              />
-              <InfoCell
-                strong
-                value={addOn.price ? formatRupees(addOn.price) : "Free"}
-                caption="Price"
-              />
-              <Box sx={{ display: "flex", gap: 1, justifyContent: "flex-end" }}>
-                <Tooltip title="Edit">
-                  <IconButton
-                    aria-label={`Edit ${addOn.name}`}
-                    sx={squareButton}
-                    onClick={() => setEditing({ addOn })}
-                  >
-                    <EditOutlined fontSize="small" />
-                  </IconButton>
-                </Tooltip>
-                <Tooltip title="Delete">
-                  <IconButton
-                    aria-label={`Delete ${addOn.name}`}
-                    sx={squareButton}
-                    onClick={() => setDeleting(addOn)}
-                  >
-                    <DeleteOutline fontSize="small" />
-                  </IconButton>
-                </Tooltip>
-              </Box>
-            </Box>
-          ))}
+        <Box sx={{ p: { xs: 2, md: 3 }, bgcolor: tokens.color.card, border: `1px solid ${tokens.color.border}`, borderRadius: "16px", boxShadow: tokens.shadow.card }}>
+          <Box sx={{ display: "flex", alignItems: "baseline", gap: 2, mb: 2.5 }}><Typography sx={{ fontSize: 20, fontWeight: 700 }}>Add-ons</Typography><Typography color="text.secondary" sx={{ fontSize: 14 }}>{visible.length} {visible.length === 1 ? "add-on" : "add-ons"}</Typography></Box>
+          {visible.length === 0 ? <Typography color="text.secondary">No add-ons match your search.</Typography> : <Box sx={{ border: `1px solid ${tokens.color.border}`, borderRadius: "12px", overflow: "hidden" }}>
+            {groups.map((group) => { const rows = visible.filter((item) => (categories.find((c) => c.id === item.categoryId)?.name || "Other") === group); return <Box key={group}>
+              <Box sx={{ px: 2, py: 1, bgcolor: tokens.color.muted, display: "flex", gap: 1.5, alignItems: "baseline" }}><Typography sx={{ fontSize: 12, fontWeight: 700, textTransform: "uppercase" }}>{group}</Typography><Typography sx={{ fontSize: 12, color: tokens.color.textMuted }}>{rows.length} {rows.length === 1 ? "add-on" : "add-ons"}</Typography></Box>
+              {rows.map((addOn) => <Box key={addOn.id} sx={{ display: "flex", alignItems: "center", gap: 1.5, px: 2, py: 1.5, borderTop: `1px solid ${tokens.color.borderSubtle}` }}>
+                <MenuItemThumb images={addOn.imageUrl ? [addOn.imageUrl] : []} name={addOn.name} size={48} />
+                <Box sx={{ flex: 1, minWidth: 0 }}><Typography noWrap sx={{ fontWeight: 600, fontSize: 15 }}>{addOn.name}</Typography><Typography sx={{ fontSize: 13, fontWeight: 700 }}>{addOn.price ? formatRupees(addOn.price) : "Free"}</Typography></Box>
+                <IconButton aria-label={`More actions for ${addOn.name}`} aria-haspopup="menu" onClick={(event) => setActions({ anchor: event.currentTarget, addOn })}><MoreVert /></IconButton>
+              </Box>)}
+            </Box>})}
+          </Box>}
+          <Menu anchorEl={actions?.anchor} open={!!actions} onClose={() => setActions(null)}>
+            <MenuItem onClick={() => { if (actions) setEditing({ addOn: actions.addOn }); setActions(null); }}>Edit add-on</MenuItem>
+            <MenuItem disabled={saving} sx={{ color: tokens.color.error }} onClick={() => { if (actions) setDeleting(actions.addOn); setActions(null); }}>Delete add-on</MenuItem>
+          </Menu>
         </Box>
       )}
       {editing && (
@@ -331,3 +292,4 @@ export function AddOnsPanel({
     </>
   );
 }
+

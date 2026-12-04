@@ -1,15 +1,7 @@
 "use client";
 import type { ReactElement } from "react";
 import NextLink from "next/link";
-import { Box, ButtonBase, Typography } from "@mui/material";
-import PedalBikeOutlined from "@mui/icons-material/PedalBikeOutlined";
-import AccountBalanceWalletOutlined from "@mui/icons-material/AccountBalanceWalletOutlined";
-import BarChartOutlined from "@mui/icons-material/BarChartOutlined";
-import GroupsOutlined from "@mui/icons-material/GroupsOutlined";
-import LocalOfferOutlined from "@mui/icons-material/LocalOfferOutlined";
-import RestaurantOutlined from "@mui/icons-material/RestaurantOutlined";
-import ShoppingBagOutlined from "@mui/icons-material/ShoppingBagOutlined";
-import StorefrontOutlined from "@mui/icons-material/StorefrontOutlined";
+import { Box, ButtonBase, SvgIcon, Typography } from "@mui/material";
 import { BrandLogo } from "./BrandLogo";
 import {
   railItemFor,
@@ -21,17 +13,15 @@ import { tokens } from "@/core/theme/tokens";
 /** Width of the icon rail, and of the logo tile above it. */
 export const SIDEBAR_WIDTH = 88;
 
-const ICON = { fontSize: 22 } as const;
-
-const icons: Record<RailItemId, ReactElement> = {
-  orders: <ShoppingBagOutlined sx={ICON} />,
-  groupOrders: <GroupsOutlined sx={ICON} />,
-  menu: <RestaurantOutlined sx={ICON} />,
-  insights: <BarChartOutlined sx={ICON} />,
-  payments: <AccountBalanceWalletOutlined sx={ICON} />,
-  offers: <LocalOfferOutlined sx={ICON} />,
-  riders: <PedalBikeOutlined sx={ICON} />,
-  profile: <StorefrontOutlined sx={ICON} />,
+const iconPaths: Record<RailItemId, ReactElement> = {
+  orders: <><path d="M5 7h14l1 13H4L5 7Z" /><path d="M9 7V5a3 3 0 0 1 6 0v2M9 13l2 2 4-4" /></>,
+  groupOrders: <><path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M16 3.1a4 4 0 0 1 0 7.8M20 21v-2a4 4 0 0 0-3-3.87" /><circle cx="10" cy="7" r="4" /></>,
+  menu: <><path d="M4 3v7a3 3 0 0 0 6 0V3M7 3v18M20 21V3c-3 0-5 3-5 7v3h5" /></>,
+  insights: <><path d="M4 3v18h17M8 16v-4M12 16V8M16 16v-6" /></>,
+  payments: <><rect x="3" y="5" width="18" height="15" rx="2" /><path d="M3 8h18M17 12h4v5h-4a2.5 2.5 0 0 1 0-5ZM17 14.5h.01" /></>,
+  offers: <><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V4a1 1 0 0 1 1-1h9l7.6 7.6a2 2 0 0 1 0 2.8Z" /><circle cx="7.5" cy="7.5" r=".8" /></>,
+  riders: <><circle cx="5.5" cy="17.5" r="3.5" /><circle cx="18.5" cy="17.5" r="3.5" /><circle cx="15" cy="5" r="1" /><path d="m5.5 17.5 4-7 3 3h3l3 4M12.5 13.5l-2 4h-5M9.5 10.5l2-2 3 2h2" /></>,
+  profile: <><path d="M4 10v10h16V10M3 10l2-6h14l2 6a2.5 2.5 0 0 1-4 2 2.5 2.5 0 0 1-3 0 2.5 2.5 0 0 1-4 0 2.5 2.5 0 0 1-3 0 2.5 2.5 0 0 1-4-2ZM9 20v-5h6v5" /></>,
 };
 
 export interface AppSidebarProps {
@@ -73,7 +63,7 @@ export function AppSidebar({
           borderBottom: `1px solid ${tokens.color.borderSubtle}`,
         }}
       >
-        <BrandLogo size={56} />
+        <BrandLogo size={SIDEBAR_WIDTH} height={72} radius={0} />
       </Box>
       <Box
         component="nav"
@@ -117,7 +107,9 @@ export function AppSidebar({
               }}
             >
               <Box sx={{ position: "relative", display: "grid" }}>
-                {icons[item.id]}
+                <SvgIcon sx={{ fontSize: 22, fill: "none" }} viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round">
+                  {iconPaths[item.id]}
+                </SvgIcon>
                 {count > 0 && (
                   <Box
                     component="span"

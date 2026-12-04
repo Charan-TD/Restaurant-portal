@@ -1,16 +1,16 @@
 import NextLink from "next/link";
-import { Box, Typography } from "@mui/material";
-import { ToggleSwitch } from "@/shared/components/form/ToggleSwitch";
+import { Box, Typography, IconButton, Menu, MenuItem } from "@mui/material";
+import { useState } from "react";
+import MoreVert from "@mui/icons-material/MoreVert";
 import EditOutlined from "@mui/icons-material/EditOutlined";
 import { tokens } from "@/core/theme/tokens";
-import { CommonButton } from "@/shared/components/actions/CommonButton";
 import { FoodTypeMark } from "@/shared/components/feedback/FoodTypeMark";
 import { formatRupees } from "@/shared/utils/format";
-import type { MenuItem } from "../models/menuItem";
+import type { MenuItem as ItemModel } from "../models/menuItem";
 import { MenuItemThumb } from "./MenuItemThumb";
 import { MenuItemStatus } from "./MenuItemStatus";
 
-function PriceValue({ item }: { item: MenuItem }) {
+export function PriceValue({ item }: { item: ItemModel }) {
   // A dish with quantity options shows the range of their prices.
   if (item.quantities.length > 0) {
     const prices = item.quantities.map((q) => q.price),
@@ -43,13 +43,13 @@ export function MenuItemRow({
   saving,
   onAvailable,
 }: {
-  item: MenuItem;
+  item: ItemModel;
   saving: boolean;
   onAvailable: (available: boolean) => void;
 }) {
   const detail = [
     ...(item.quantities.length ? item.quantities.map((q) => q.name) : [item.qtyType]),
-    item.preparationMinutes ? `${item.preparationMinutes} min` : ""]
+    ]
     .filter(Boolean)
     .join(" · ");
   return (
@@ -97,37 +97,12 @@ export function MenuItemRow({
           <MenuItemStatus item={item} />
         </Box>
       </Box>
-      <Box sx={{ display: "flex", alignItems: "center", gap: 1, minWidth: 150 }}>
-        <ToggleSwitch
-          checked={item.available}
-          disabled={saving}
-          onChange={(_, checked) => onAvailable(checked)}
-          slotProps={{
-            input: {
-              "aria-label": `${item.name} is ${item.available ? "in" : "out of"} stock`,
-            },
-          }}
-        />
-        <Typography
-          sx={{
-            fontSize: 13, whiteSpace: "nowrap",
-            color: item.available ? tokens.color.success : tokens.color.textMuted,
-          }}
-        >
-          {item.available ? "In stock" : "Out of stock"}
-        </Typography>
-      </Box>
-      <Box sx={{ display: "flex", gap: 1 }}>
-        <CommonButton
-          variant="outlined"
-          startIcon={<EditOutlined />}
-          LinkComponent={NextLink}
-          href={`/menu/items/${encodeURIComponent(item.id)}`}
-          aria-label={`Edit ${item.name}`}
-        >
-          Edit
-        </CommonButton>
-      </Box>
+      <ItemActions item={item} saving={saving} onAvailable={onAvailable} />
     </Box>
   );
+}
+
+export function ItemActions({ item, saving, onAvailable }: { item: ItemModel; saving: boolean; onAvailable: (value: boolean) => void }) {
+ const [anchor, setAnchor] = useState<HTMLElement | null>(null);
+ return <><IconButton aria-label={`More actions for ${item.name}`} aria-haspopup="menu" aria-expanded={!!anchor} onClick={e => setAnchor(e.currentTarget)}><MoreVert /></IconButton><Menu anchorEl={anchor} open={!!anchor} onClose={() => setAnchor(null)}><MenuItem component={NextLink} href={`/menu/items/${encodeURIComponent(item.id)}`} onClick={() => setAnchor(null)}><EditOutlined sx={{ mr: 1.5 }} />Edit item</MenuItem><MenuItem disabled={saving} sx={{ color: item.available ? tokens.color.error : tokens.color.success }} onClick={() => { setAnchor(null); onAvailable(!item.available); }}>{item.available ? "Mark as out of stock" : "Mark as in stock"}</MenuItem></Menu></>;
 }

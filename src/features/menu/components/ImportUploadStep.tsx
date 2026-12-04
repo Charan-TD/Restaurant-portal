@@ -44,7 +44,7 @@ export function ImportUploadStep({ vm }: { vm: OwnFileImport }) {
         />
       </Box>
       <Typography sx={{ fontSize: 12, color: tokens.color.textMuted }}>
-        Every dish needs a name, category, price and prep time. Half / Full price columns become sizes. Pictures are added afterwards from each dish.
+        Every dish needs a name, category and price. Half / Full price columns become sizes. Pictures are added afterwards from each dish.
       </Typography>
       {vm.problem && (
         <Typography role="alert" sx={{ fontSize: 13, color: tokens.color.error }}>{vm.problem}</Typography>

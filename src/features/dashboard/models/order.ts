@@ -1,11 +1,17 @@
 /**
  * New → Preparing (accepted) → Ready (food ready for the rider) → HandedOver
  * (picked up by the rider) → Delivered; Rejected is a cancelled order. With
- * TrainDhaba riders the restaurant stops at Ready: the rider updates the rest
- * from the rider app.
+ * TrainDhaba riders, the vendor temporarily records handover and delivery
+ * until the rider app takes over. Vendors with their own riders record both.
  */
 export type OrderStatus =
-  "New" | "Preparing" | "Ready" | "HandedOver" | "Delivered" | "Rejected";
+  | "New"
+  | "Preparing"
+  | "Ready"
+  | "HandedOver"
+  | "Delivered"
+  | "NotDelivered"
+  | "Rejected";
 /** How each status reads on the order screens. */
 export const stateLabel: Record<OrderStatus, string> = {
   New: "New",
@@ -13,6 +19,7 @@ export const stateLabel: Record<OrderStatus, string> = {
   Ready: "Ready",
   HandedOver: "Out for delivery",
   Delivered: "Delivered",
+  NotDelivered: "Not delivered",
   Rejected: "Rejected",
 };
 export interface OrderLine {
@@ -34,6 +41,10 @@ export const lineLabel = ({ name, quantity }: OrderLine) =>
 
 export interface Order {
   id: string;
+  /** Whether the server says it can still be marked not delivered (undefined: not reported). */
+  canMarkUndelivered?: boolean;
+  /** Why the restaurant marked it not delivered, once it has. */
+  undeliveredReason?: string;
   /** Everything the customer ordered. */
   items: OrderLine[];
   /** Items summary, e.g. "2 × Chicken Biryani, Raita". */
@@ -76,12 +87,6 @@ export interface Order {
   rider?: OrderRider;
   /** PAID, when the payment is known. */
   paymentStatus?: string;
-  /** When the order was accepted (preparation started). */
-  acceptedAt?: string;
-  /** Minutes the kitchen has to prepare it. */
-  prepMinutes?: number;
-  /** When the food must be ready, as the server sets it (ISO time). */
-  prepDeadline?: string;
   /** How the customer pays, e.g. COD. */
   paymentMethod?: string;
   /** The code the rider quotes at pickup. */

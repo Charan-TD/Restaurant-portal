@@ -1,5 +1,5 @@
 "use client";
-import { Box, ButtonBase, Typography } from "@mui/material";
+import { Box, ButtonBase } from "@mui/material";
 import { ToastAlert } from "@/core/providers/ToastProvider";
 import { usePortal } from "@/core/providers/PortalProvider";
 import { tokens } from "@/core/theme/tokens";
@@ -10,11 +10,12 @@ import { useVendorProfile } from "@/features/profile/viewmodels/useVendorProfile
 import { useNow, useOrdersWorkspace, type OrdersTab } from "../viewmodels/useOrdersWorkspace";
 import { OrderDetail } from "../components/OrderDetail";
 import { OrderList } from "../components/OrderList";
+import { LoadingPlaceholder } from "@/shared/components/LoadingPlaceholder";
 
 const tabs: { id: OrdersTab; label: string; count?: boolean }[] = [
-  { id: "new", label: "New", count: true },
   { id: "preparing", label: "Preparing", count: true },
   { id: "ready", label: "Ready", count: true },
+  { id: "delivery", label: "Mark delivery", count: true },
   { id: "past", label: "Past orders" },
 ];
 
@@ -28,7 +29,8 @@ export function OrdersView() {
     setup = useGoLiveSetup(),
     { online } = usePortal(),
     { restaurantName } = useVendorProfile(),
-    now = useNow(ws.tab === "preparing" || ws.tab === "ready" || ws.tab === "new");
+    now = useNow(ws.tab === "preparing" || ws.tab === "ready");
+  if (ws.loading || (!online && setup.loading)) return <LoadingPlaceholder label="Loading orders" />;
   if (!online && !setup.loading && !setup.ready)
     return (
       <SetupChecklist setup={setup} restaurantName={restaurantName || "Your restaurant"} />
@@ -46,9 +48,9 @@ export function OrdersView() {
           overflowX: "auto",
         }}
       >
-        {tabs.map((tab) => {
+        {tabs.filter((tab) => tab.id !== "delivery" || ws.vendorConfirmsDelivery).map((tab) => {
           const on = ws.tab === tab.id,
-            count = tab.count ? ws.counts[tab.id as "new" | "preparing" | "ready"] : undefined;
+            count = tab.count ? ws.counts[tab.id as "preparing" | "ready" | "delivery"] : undefined;
           return (
             <ButtonBase
               key={tab.id}
@@ -87,10 +89,18 @@ export function OrdersView() {
             </ButtonBase>
           );
         })}
-        <Box sx={{ flex: 1 }} />
-        <Typography sx={{ display: { xs: "none", sm: "block" }, whiteSpace: "nowrap", fontSize: 12, color: tokens.color.textMuted }}>
-          Today · <b style={{ color: tokens.color.text }}>{ws.todayOrders} orders</b> · {formatRupees(ws.todaySales)} sales
-        </Typography>
+        {ws.tab !== "past" && (
+          <Box
+            aria-label="Today's orders and sales"
+            sx={{ ml: "auto", pl: 2, fontSize: 13, whiteSpace: "nowrap", color: tokens.color.textMuted }}
+          >
+            Today ·{" "}
+            <Box component="b" sx={{ color: tokens.color.text }}>
+              {ws.today.orders} {ws.today.orders === 1 ? "order" : "orders"}
+            </Box>{" "}
+            · {formatRupees(ws.today.sales)} sales
+          </Box>
+        )}
       </Box>
       <Box sx={{ p: { xs: 2, md: 3 } }}>
         {ws.error && (

@@ -86,7 +86,7 @@ function cellFor(heading: string, item: DraftItem, index: number) {
   if (key.startsWith("subcategory")) return item.subCategory.trim() || null;
   if (key.startsWith("category")) return item.category.trim();
   if (key === "price" || key === "totalprice") return item.price;
-  if (key.startsWith("prep")) return item.prepMinutes;
+  if (key.startsWith("prep")) return 12;
   if (key === "discounttype")
     return item.discountType ? item.discountType.toUpperCase() : null;
   if (key === "discountpercent")
@@ -123,7 +123,7 @@ export function backendFields(
 ): { field: string; value: string | number | boolean | null }[] {
   const fields: { field: string; value: string | number | boolean | null }[] =
     layout.headers
-      .filter((h) => normalizeHeading(h) !== "itemcode")
+      .filter((h) => normalizeHeading(h) !== "itemcode" && !normalizeHeading(h).startsWith("prep"))
       .map((field) => ({
         field,
         value:

@@ -259,7 +259,7 @@ Routes below come from `src/app`. Unless noted, "Loading / Empty / Error / Succe
 - **Files:** `onboarding/views/OnboardingView.tsx`, `viewmodels/useOnboardingViewModel.ts`, `models/validation.ts` (zod), `core/constants/onboarding.ts` (steps), `services/registrationApi.ts`.
 - **Active steps:** Restaurant details → Location → Documents → Bank account → Operating hours (submit). Menu and Review steps exist but `enabled: false`.
 - **Components:** `LocationSearch` (Geoapify), `LocationMap` (MapLibre), `CuisineField`, `FoodServedField`, `RiderOwnerField`, `RegistrationField`, `RegistrationUpload`, `DocumentsStep`, `HoursStep`, `PasswordChecklist`, `SubmissionSummary`.
-- **Fields:** restaurant name, owner, mobile, email, password + confirm, type (Restaurant / Cloud kitchen), cuisines, customer phone, food served (Veg/Egg/Non-veg), delivery by (TrainDhaba / restaurant); address, building, landmark, city, state, PIN, lat/long; GST, PAN, FSSAI + expiry, identity, business proof, bank proof, cover photo, logo; account holder, account number (twice), IFSC, bank name; hours per day with shifts.
+- **Fields:** restaurant name, owner, mobile, email, password + confirm, type (Restaurant / Cloud kitchen), cuisines, customer phone, food served (Veg/Egg/Non-veg), delivery by (TrainDhaba / restaurant); address, building, landmark, city, state, PIN, lat/long; GST, PAN, FSSAI + expiry, identity, business proof, bank proof, cover photo, logo; account holder, account number (twice), IFSC, bank name; hours per day with shifts; order prep time (5–240 min, 5-min steps, default 20, sent as `order_prep_time` with the hours and shown in Profile · Operating hours).
 - **Validation:** zod. Required strings `"This field is required."`; files up to **2 MB**, documents PDF/JPG/PNG/WEBP, pictures JPG/PNG/WEBP. Details in `validation.ts`.
 - **Persistence:** registration id and extras are remembered in the browser (`registrationApi`, `registrationExtras`, `useRestoreRegistration`).
 
@@ -269,8 +269,8 @@ Reads the approval for the remembered registration id. No id → `/login`. HTTP 
 ### 5.6 Dashboard (`/dashboard`) and Manage Orders (`/orders`)
 - **Purpose:** live work queue. A tab per stage: New, Preparing, Ready, Out for delivery, Delivered, Rejected; list left, open order right.
 - **Files:** `dashboard/views/DashboardView.tsx`, `components/{LiveOrders,OrderCard,OrderDetailsDialog,RevenueChart,TodayOverview}.tsx`, `orders/views/OrdersView.tsx`, `orders/components/{OrderList,OrderDetail}.tsx`.
-- **Status flow:** `New → Preparing → Ready → HandedOver → Delivered`; `Rejected` = cancelled. With TrainDhaba riders the restaurant stops at Ready.
-- **Interactions:** accept/reject, mark ready, "Handed to the rider" (own riders), print kitchen ticket (opens a print window), search, live countdown timers.
+- **Status flow:** `New → Preparing → Ready → HandedOver → Delivered`; `Rejected` = cancelled. With own riders, the restaurant assigns a rider when marking food ready, records handover, and confirms delivery. During rider app testing, TrainDhaba vendors record handover and confirm out-for-delivery orders in **Mark delivery**. When riders can update pickup and delivery in their app, set `NEXT_PUBLIC_VENDOR_CONFIRMS_TRAINDHABA_DELIVERY=false` and rebuild the portal. TrainDhaba vendors then stop at Ready for regular and group orders, and the portal polls for rider updates.
+- **Interactions:** accept/reject, mark ready, "Handed to the rider" (own riders and TrainDhaba testing), print kitchen ticket (opens a print window), search, live countdown timers.
 - **API:** `orders`, `updateOrder` (`{id}` placeholder), RTK polling every 30 s (orders) and 60 s (all orders, insights).
 - **Setup state:** an approved but not-live restaurant sees the "go live" setup checklist here.
 

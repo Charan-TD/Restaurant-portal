@@ -1,4 +1,5 @@
 import type { FieldPath } from "react-hook-form";
+import { CONTACT_MAX, contactDigits } from "@/shared/utils/contactNumber";
 import {
   COUNTRY_CODE,
   foodTypes,
@@ -73,6 +74,14 @@ const allSteps: StepDefinition[] = [
 ];
 export const steps = allSteps.filter((step) => step.enabled);
 export const LAST_STEP = steps.length - 1;
+
+/**
+ * true: a step in the setup list opens only once it is saved, or once every
+ * step before it is (the vendor moves forward with Save and continue). Set to
+ * false only while editing, to open any step without saving the ones before.
+ */
+export const STEP_GATE_ENABLED = true;
+
 export const stepIndex = (id: StepId) =>
   steps.findIndex((step) => step.id === id);
 const digits = (value: string) => value.replace(/\D/g, "");
@@ -195,11 +204,12 @@ export const fieldGroups: Partial<Record<StepId, FieldDefinition[]>> = {
       fullWidth: true,
       icon: "phone",
       placeholder: "Landline or mobile",
-      hint: "Mobile, or landline with area code (10 digits). Riders and passengers call this number about an order",
+      hint: "Mobile, or landline with area code (10 digits, or 11 with the leading 0). Riders and passengers call this number about an order",
       ...phoneField,
       prefix: undefined,
-      // A landline is often written with a leading 0 (0866 …): drop it.
-      sanitize: (value: string) => digits(value).replace(/^0+/, ""),
+      // A landline is often written with a leading 0 (0866 …): it is kept.
+      sanitize: contactDigits,
+      maxLength: CONTACT_MAX,
     },
     {
       name: "foodServed",

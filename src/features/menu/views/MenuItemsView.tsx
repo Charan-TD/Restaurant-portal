@@ -12,20 +12,24 @@ import {
   DialogContentText,
   DialogTitle,
   Drawer,
+  IconButton, Menu, MenuItem as MuiMenuItem,
   Typography,
 } from "@mui/material";
 import AddOutlined from "@mui/icons-material/AddOutlined";
+import MoreVert from "@mui/icons-material/MoreVert";
 import EditOutlined from "@mui/icons-material/EditOutlined";
 import CheckBoxOutlineBlank from "@mui/icons-material/CheckBoxOutlineBlank";
 import CheckBox from "@mui/icons-material/CheckBox";
 import RestaurantMenuOutlined from "@mui/icons-material/RestaurantMenuOutlined";
 import SearchOutlined from "@mui/icons-material/SearchOutlined";
 import UploadFileOutlined from "@mui/icons-material/UploadFileOutlined";
+import ExpandLessRounded from "@mui/icons-material/ExpandLessRounded";
+import ExpandMoreRounded from "@mui/icons-material/ExpandMoreRounded";
 import { cardSx, tokens, tokenScopeSx } from "@/core/theme/tokens";
 import { CommonButton } from "@/shared/components/actions/CommonButton";
 import { CommonTextField } from "@/shared/components/form/CommonTextField";
-import { ToggleSwitch } from "@/shared/components/form/ToggleSwitch";
 import { ScreenSurface } from "@/shared/components/layout/ScreenSurface";
+import { LoadingPlaceholder } from "@/shared/components/LoadingPlaceholder";
 import { EditCategoryDrawer } from "../components/EditCategoryDrawer";
 import type { MenuItem } from "../models/menuItem";
 import { MenuItemRow } from "../components/MenuItemRow";
@@ -33,6 +37,8 @@ import { AddOnsPanel } from "../components/AddOnsPanel";
 import { MenuImportDialog } from "../components/MenuImportDialog";
 import { RecommendedMenu } from "../components/RecommendedMenu";
 import { CategoryRail } from "../components/CategoryRail";
+import { AddPinnedDialog } from "../components/AddPinnedDialog";
+import { PinnedPanel } from "../components/PinnedPanel";
 import { useMenuItemsViewModel } from "../viewmodels/useMenuItemsViewModel";
 import { MenuItemFormView } from "./MenuItemFormView";
 
@@ -69,12 +75,14 @@ export function MenuItemsView({
     [subPicked, setSubPicked] = useState<string | null>(null),
     [outOnly, setOutOnly] = useState(false),
     [editing, setEditing] = useState(false),
-    [importing, setImporting] = useState(false),
+    [categoryAnchor, setCategoryAnchor] = useState<HTMLElement | null>(null),
+    [importAnchor, setImportAnchor] = useState<HTMLElement | null>(null),
+    [pinning, setPinning] = useState(false),
     total = vm.items.length,
     outCount = total - vm.availableCount,
     // The first category is open until another is chosen.
     selected =
-      vm.tab === "addons"
+      vm.tab === "addons" || vm.tab === "pinned"
         ? null
         : vm.categories.find((c) => c.name === picked)?.name ??
           vm.categories[0]?.name ??
@@ -121,6 +129,7 @@ export function MenuItemsView({
       />
     ));
   const closeDrawer = () => router.push("/menu/items");
+  if (vm.loading && !drawer) return <LoadingPlaceholder label="Loading menu" />;
   return (
     <ScreenSurface flush>
       <Box
@@ -145,6 +154,9 @@ export function MenuItemsView({
           addOnsCount={vm.addOns.length}
           addOnsActive={vm.tab === "addons"}
           onOpenAddOns={() => vm.setTab("addons")}
+          pinnedCount={vm.pinned.length}
+          pinnedActive={vm.tab === "pinned"}
+          onOpenPinned={() => vm.setTab("pinned")}
         />
         <Box sx={{ p: { xs: 2, md: 3 }, minWidth: 0 }}>
           {vm.tab === "addons" ? (
@@ -160,7 +172,7 @@ export function MenuItemsView({
               <Box
                 sx={{
                   display: "flex",
-                  flexWrap: "wrap",
+                  flexWrap: { xs: "wrap", xl: "nowrap" },
                   alignItems: "center",
                   gap: 1.5,
                   mb: 2.5,
@@ -172,7 +184,7 @@ export function MenuItemsView({
                   onChange={(e) => vm.setSearch(e.target.value)}
                   inputPrefix={<SearchOutlined fontSize="small" />}
                   slotProps={{ htmlInput: { "aria-label": "Search items" } }}
-                  sx={{ width: 300, "& .MuiOutlinedInput-root": { minHeight: 44 } }}
+                  sx={{ flex: "1 1 200px", maxWidth: 300, minWidth: 160, "& .MuiOutlinedInput-root": { minHeight: 44 } }}
                 />
                 <ButtonBase
                   role="checkbox"
@@ -213,24 +225,39 @@ export function MenuItemsView({
                   busy={vm.addingRecommended}
                   onAdd={vm.addRecommended}
                 />
-                <Box sx={{ flex: 1 }} />
-                <CommonButton
-                  variant="outlined"
-                  startIcon={<UploadFileOutlined />}
-                  onClick={() => setImporting(true)}
-                >
-                  Import Excel
-                </CommonButton>
-                <CommonButton
-                  variant="contained"
-                  startIcon={<AddOutlined />}
-                  href="/menu/add"
-                  LinkComponent={NextLink}
-                >
-                  Add new item
-                </CommonButton>
+                <Box sx={{ display: "flex", flexShrink: 0, alignItems: "center", gap: 1.5, ml: "auto" }}>
+                  <CommonButton
+                    variant="outlined"
+                    startIcon={<UploadFileOutlined />}
+                    endIcon={importAnchor ? <ExpandLessRounded /> : <ExpandMoreRounded />}
+                    aria-haspopup="dialog"
+                    aria-expanded={!!importAnchor}
+                    onClick={(e) => setImportAnchor(e.currentTarget)}
+                    sx={{ minHeight: 44, whiteSpace: "nowrap" }}
+                  >
+                    Bulk upload
+                  </CommonButton>
+                  <CommonButton
+                    variant="contained"
+                    startIcon={<AddOutlined />}
+                    href="/menu/add"
+                    LinkComponent={NextLink}
+                    sx={{ minHeight: 44, whiteSpace: "nowrap" }}
+                  >
+                    Add new item
+                  </CommonButton>
+                </Box>
               </Box>
-              {vm.loading ? (
+              {vm.tab === "pinned" ? (
+                <PinnedPanel
+                  pinned={vm.pinned}
+                  isSaving={vm.isSaving}
+                  onAvailable={(item, available) => void vm.setAvailable(item, available)}
+                  onRemove={(item) => void vm.unpin(item)}
+                  onReorder={vm.reorderPinned}
+                  onAdd={() => setPinning(true)}
+                />
+              ) : vm.loading ? (
                 <Box sx={{ display: "grid", placeItems: "center", py: 6 }}>
                   <CircularProgress aria-label="Loading menu items" />
                 </Box>
@@ -252,31 +279,10 @@ export function MenuItemsView({
                     >
                       {summary}
                     </Typography>
-                    {!broad && category && (
-                      <>
-                        <ButtonBase
-                          onClick={() => setEditing(true)}
-                          sx={{ gap: 0.5, fontSize: 14, fontWeight: 600, color: tokens.color.link }}
-                        >
-                          <EditOutlined sx={{ fontSize: 16 }} />
-                          Edit
-                        </ButtonBase>
-                        {category.id && (
-                          <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-                            <ToggleSwitch
-                              checked={category.active}
-                              onChange={(e) =>
-                                void vm.setCategoryActive(category.id!, e.target.checked, category.name)
-                              }
-                              slotProps={{ input: { "aria-label": `${category.name} on` } }}
-                            />
-                            <Typography sx={{ fontSize: 14, fontWeight: 600, color: category.active ? tokens.color.success : tokens.color.textMuted }}>
-                              {category.active ? "Category on" : "Category off"}
-                            </Typography>
-                          </Box>
-                        )}
-                      </>
-                    )}
+                    {!broad && category && <>
+                      <IconButton aria-label={`More actions for ${category.name}`} aria-haspopup="menu" aria-expanded={!!categoryAnchor} onClick={e => setCategoryAnchor(e.currentTarget)}><MoreVert /></IconButton>
+                      <Menu anchorEl={categoryAnchor} open={!!categoryAnchor} onClose={() => setCategoryAnchor(null)}><MuiMenuItem onClick={() => { setCategoryAnchor(null); setEditing(true); }}><EditOutlined sx={{ mr: 1.5 }} />Edit category</MuiMenuItem>{category.id && <MuiMenuItem disabled={vm.savingCategory} sx={{ color: category.active ? tokens.color.error : tokens.color.success }} onClick={() => { setCategoryAnchor(null); void vm.setCategoryActive(category.id!, !category.active, category.name); }}>{category.active ? "Mark as out of stock" : "Mark as in stock"}</MuiMenuItem>}</Menu>
+                    </>}
                   </Box>
                   {total === 0 ? (
                     <Box
@@ -347,7 +353,14 @@ export function MenuItemsView({
           )}
         </Box>
       </Box>
-      <MenuImportDialog open={importing} onClose={() => setImporting(false)} />
+      <MenuImportDialog anchorEl={importAnchor} onClose={() => setImportAnchor(null)} />
+      <AddPinnedDialog
+        open={pinning}
+        items={vm.items}
+        pinnedIds={vm.pinned.map((i) => i.id)}
+        onClose={() => setPinning(false)}
+        onSave={vm.savePins}
+      />
       {editing && category && (
         <EditCategoryDrawer
           key={category.name}

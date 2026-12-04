@@ -19,7 +19,7 @@ export function useGoLiveSetup() {
   const menuDone = DEMO_MODE || !!menu.error || (menu.data?.length ?? 0) > 0,
     ridersNeeded = ownRiders && !DEMO_MODE,
     ridersDone =
-      !ridersNeeded || !!riders.error || (riders.data?.length ?? 0) > 0,
+      !ridersNeeded || !!riders.error || (riders.data?.riders.length ?? 0) > 0,
     loading =
       !DEMO_MODE && (menu.isLoading || (ridersNeeded && riders.isLoading));
   return {

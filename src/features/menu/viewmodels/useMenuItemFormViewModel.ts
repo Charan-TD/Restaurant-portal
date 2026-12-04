@@ -1,7 +1,7 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
   emptyMenuItemForm,
@@ -15,6 +15,8 @@ import {
   useCreateMenuItemMutation,
   useGetMenuItemQuery,
   useLazyListMenuCategoriesQuery,
+  useListMenuCategoriesQuery,
+  useListMenuItemsQuery,
   useListCategoryNamesQuery,
   useListQtyTypesQuery,
   useCreateQtyTypeMutation,
@@ -38,11 +40,14 @@ export function useMenuItemFormViewModel(id?: string) {
     itemQuery = useGetMenuItemQuery(id ?? "", { skip: !id }),
     // Suggestions are optional; typing a category still works without them.
     namesQuery = useListCategoryNamesQuery(),
+    categoryQuery = useListMenuCategoriesQuery(),
     // Add-ons are optional; the item can still be saved without them.
     addOnsQuery = useListAddOnsQuery(),
     [fetchCategories] = useLazyListMenuCategoriesQuery(),
     [addCategories] = useAddMenuCategoriesMutation(),
     // "Sold as" names come from the server; typing a new one saves it with the item.
+    // The other dishes, for "Copy from other items"; the form works without them.
+    otherItems = useListMenuItemsQuery().data,
     qtyQuery = useListQtyTypesQuery(),
     [createQtyType] = useCreateQtyTypeMutation(),
     [createAddOnRequest] = useCreateAddOnMutation(),
@@ -61,6 +66,18 @@ export function useMenuItemFormViewModel(id?: string) {
     defaultValues: emptyMenuItemForm(),
     mode: "onTouched",
   });
+  const selectedCategory = useWatch({ control: form.control, name: "category" }) ?? "";
+  const suggestedAddOns = useMemo(() => {
+    const categoryId = categoryQuery.data?.categories.find(
+      (category) => category.name.trim().toLowerCase() === selectedCategory.trim().toLowerCase(),
+    )?.id;
+    return categoryId ? addOns.filter((addOn) => addOn.categoryId === categoryId) : [];
+  }, [addOns, categoryQuery.data, selectedCategory]);
+  const addOnChoices = useMemo(() => suggestedAddOns.map((addOn) => ({
+    key: addOn.id,
+    ids: [addOn.id],
+    usedIn: (otherItems ?? []).filter((item) => item.id !== id && item.addOnIds.includes(addOn.id)).length,
+  })), [suggestedAddOns, otherItems, id]);
   // Fill the form once the item has loaded.
   useEffect(() => {
     if (id && itemQuery.data) form.reset(toMenuItemForm(itemQuery.data));
@@ -108,6 +125,23 @@ export function useMenuItemFormViewModel(id?: string) {
     }
   };
   const qtyOptions = qtyQuery.data ?? NO_NAMES;
+  /**
+   * Saves a new quantity type (e.g. "Family Pack") to the restaurant's list
+   * straight away, so it can be chosen on this and any other dish. A name the
+   * list already has is not sent again. Resolves to an error message, or "".
+   */
+  const addQtyType = async (name: string) => {
+    const clean = name.trim();
+    if (!clean) return "Type a name for the quantity type.";
+    if (qtyOptions.some((q) => q.toLowerCase() === clean.toLowerCase())) return "";
+    try {
+      await createQtyType(clean).unwrap();
+      toast.success(`Quantity type ${clean} added.`);
+      return "";
+    } catch (e) {
+      return menuErrorMessage(e);
+    }
+  };
   const submit = form.handleSubmit(async (values) => {
     setError("");
     setCreated(null);
@@ -148,7 +182,10 @@ export function useMenuItemFormViewModel(id?: string) {
     categories,
     subsByCategory,
     addOns,
+    suggestedAddOns,
+    addOnChoices,
     qtyOptions,
+    addQtyType,
     createAddOn: createNewAddOn,
     created,
     dismissCreated: () => setCreated(null),
