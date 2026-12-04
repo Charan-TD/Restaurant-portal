@@ -21,7 +21,7 @@ export function parseNotificationPage(value: unknown): NotificationPage {
     const href = source === "orders" ? "/orders" : source === "payments" ? "/payments" : source === "offers" ? "/offers" : source === "menu" ? "/menu/items" : source === "profile" ? "/profile" : null;
     const date = new Date(str(n.created_at));
     return {
-      id: str(n.id), source, href,
+      id: str(n.id), type: str(n.notification_type), source, href,
       title: str(n.title) === type ? type.replace(/^RESTAURANT_/, "").toLowerCase().replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase()) : str(n.title), message: str(n.body),
       createdAt: str(n.created_at),
       time: Number.isNaN(date.getTime()) ? "" : date.toLocaleString("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "medium", timeStyle: "short" }),
@@ -36,6 +36,7 @@ export const notificationApi = baseApi.injectEndpoints({
     getNotifications: build.query<NotificationPage, { cursor?: string; limit?: number; is_read?: boolean } | void>({
       query: (params) => ({ url: API_PATHS.notifications, params: params || undefined }),
       transformResponse: parseNotificationPage,
+      providesTags: ["Notifications"],
     }),
   }),
 });

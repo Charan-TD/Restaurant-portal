@@ -36,3 +36,14 @@ test("rider document numbers follow the current API formats", () => {
   assert.ok(riderProblems({ ...base, rcNumber: "12345678901" }).rcNumber);
   assert.ok(riderProblems({ ...base, policeClearanceNumber: "invalid" }).policeNumber);
 });
+
+test("edit form rejects the invalid licence and PAN shown in the rider screen", () => {
+  const problems = riderProblems({
+    name: "Ravi Kumar",
+    phone: "9876543210",
+    licenseNumber: "AP16202600123450",
+    panNumber: "AAATT0001A3",
+  });
+  assert.match(problems.licenseNumber, /2 letters followed by 13 digits/);
+  assert.match(problems.panNumber, /5 letters, 4 digits, then 1 letter/);
+});

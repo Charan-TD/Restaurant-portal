@@ -20,6 +20,7 @@ import {
   docProblem,
   riderProblems,
   type RiderForm,
+  type Rider,
 } from "../models/rider";
 
 type DocKey = "aadhaar" | "license" | "rc" | "pan" | "police";
@@ -45,6 +46,7 @@ function DocRow({
   title,
   hint,
   file,
+  uploaded,
   error,
   onPick,
   onClear,
@@ -52,6 +54,7 @@ function DocRow({
   title: string;
   hint: string;
   file?: File;
+  uploaded: boolean;
   error?: string;
   onPick: (file: File) => void;
   onClear: () => void;
@@ -64,8 +67,9 @@ function DocRow({
           alignItems: "center",
           gap: 1.5,
           p: 1.5,
-          border: `1px solid ${tokens.color.border}`,
+          border: `1px solid ${uploaded ? "#a8dbb9" : tokens.color.border}`,
           borderRadius: tokens.radius.input,
+          bgcolor: uploaded ? "#f5fcf7" : undefined,
         }}
       >
         <Box
@@ -76,27 +80,25 @@ function DocRow({
             display: "grid",
             placeItems: "center",
             borderRadius: 1,
-            bgcolor: file ? "#e6f4ea" : tokens.color.sunken,
-            color: file ? "#1a7f37" : tokens.color.textMuted,
+            bgcolor: file || uploaded ? "#e6f4ea" : tokens.color.sunken,
+            color: file || uploaded ? "#1a7f37" : tokens.color.textMuted,
           }}
         >
           <DescriptionOutlined fontSize="small" />
         </Box>
         <Box sx={{ minWidth: 0, flex: 1 }}>
           <Typography sx={{ fontWeight: 600, fontSize: 14 }}>{title}</Typography>
-          <Typography
-            noWrap
-            sx={{ fontSize: 12, color: tokens.color.textMuted }}
-          >
-            {file ? file.name : hint}
+          {uploaded && <Typography sx={{ fontSize: 12, fontWeight: 600, color: "#1a7f37" }}>Uploaded</Typography>}
+          <Typography sx={{ fontSize: 12, color: tokens.color.textMuted, overflowWrap: "anywhere" }}>
+            {file ? `${uploaded ? "Replacement selected" : "Selected"}: ${file.name}` : uploaded ? "Current document is saved" : hint}
           </Typography>
         </Box>
         {file ? (
           <>
             <Typography sx={{ fontSize: 12, fontWeight: 600, color: "#1a7f37" }}>
-              ✓ Added
+              {uploaded ? "Pending" : "Added"}
             </Typography>
-            <ButtonBase aria-label={`Remove ${title}`} onClick={onClear}>
+            <ButtonBase aria-label={`Remove selected ${title} file`} onClick={onClear}>
               <CloseOutlined fontSize="small" />
             </ButtonBase>
           </>
@@ -107,7 +109,7 @@ function DocRow({
             variant="outlined"
             startIcon={<FileUploadOutlined />}
           >
-            Upload
+            {uploaded ? "Replace" : "Upload"}
             <input
               hidden
               type="file"
@@ -121,6 +123,7 @@ function DocRow({
           </CommonButton>
         )}
       </Box>
+      {file && uploaded && <FormHelperText sx={{ mx: 0 }}>Replacement will be saved when you update the rider.</FormHelperText>}
       {error && <FormHelperText error>{error}</FormHelperText>}
     </Box>
   );
@@ -130,18 +133,24 @@ function DocRow({
 export function AddRiderPanel({
   saving,
   onAdd,
+  rider,
+  onEdit,
+  onCancelEdit,
 }: {
   saving: boolean;
+  rider?: Rider;
+  onEdit: (rider: Rider, changes: FormData) => Promise<string>;
+  onCancelEdit: () => void;
   /** Resolves to an error message, or "" once the rider is saved. */
   onAdd: (rider: RiderForm) => Promise<string>;
 }) {
   const toast = useToast(),
     empty = {
-      name: "",
-      phone: "",
-      dob: "",
-      gender: "",
-      numbers: { aadhaar: "", license: "", rc: "", pan: "", police: "" } as Record<DocKey, string>,
+      name: rider?.name ?? "",
+      phone: rider?.phone ?? "",
+      dob: rider?.dob ?? "",
+      gender: rider?.gender ?? "",
+      numbers: { aadhaar: "", license: rider?.licenseNumber ?? "", rc: rider?.rcNumber ?? "", pan: rider?.panNumber ?? "", police: rider?.policeClearanceNumber ?? "" } as Record<DocKey, string>,
     },
     [form, setForm] = useState(empty),
     [photo, setPhoto] = useState<File>(),
@@ -151,6 +160,8 @@ export function AddRiderPanel({
     [saveError, setSaveError] = useState(""),
     [photoError, setPhotoError] = useState(""),
     [submitted, setSubmitted] = useState(false),
+    [editingBusy, setEditingBusy] = useState(false),
+    [changingAadhaar, setChangingAadhaar] = useState(false),
     set = <K extends keyof typeof empty>(key: K, value: (typeof empty)[K]) =>
       setForm((f) => ({ ...f, [key]: value })),
     setNumber = (key: DocKey, value: string) =>
@@ -177,7 +188,7 @@ export function AddRiderPanel({
     missing = DOCS.some(
       (d) => d.required && (!files[d.key] || !form.numbers[d.key].trim()),
     ),
-    ready = !Object.keys(problems).length && !missing;
+    ready = !Object.keys(problems).length && (!!rider || !missing) && !Object.values(docErrors).some(Boolean) && !photoError;
   // The chosen picture is previewed from a temporary link, released afterwards.
   useEffect(() => {
     if (!photo) {
@@ -205,7 +216,39 @@ export function AddRiderPanel({
   async function submit() {
     setSaveError("");
     setSubmitted(true);
-    if (!ready || saving) return;
+    if (!ready || saving || editingBusy) return;
+    if (rider) {
+      const changes = new FormData();
+      const fields: [string, string, string][] = [
+        ["rider_name", form.name.trim(), rider.name],
+        ["phone_number", form.phone, rider.phone],
+        ["date_of_birth", form.dob, rider.dob ?? ""],
+        ["gender", form.gender, rider.gender ?? ""],
+        ["aadhaar_number", form.numbers.aadhaar, ""],
+        ["license_number", form.numbers.license.trim(), rider.licenseNumber ?? ""],
+        ["Bike_RC_number", form.numbers.rc.trim(), rider.rcNumber ?? ""],
+        ["pan_number", form.numbers.pan.trim().toUpperCase(), rider.panNumber ?? ""],
+        ["police_clearance_number", form.numbers.police.trim(), rider.policeClearanceNumber ?? ""],
+      ];
+      for (const [key, value, initial] of fields) if (value !== initial) changes.append(key, value);
+      if (photo) changes.append("rider_profile_img", photo);
+      const fileKeys: Record<DocKey, string> = { aadhaar: "aadhaar_img", license: "license_img", rc: "bike_rc_img", pan: "pan_img", police: "police_clearance_doc" };
+      for (const key of Object.keys(fileKeys) as DocKey[]) {
+        const file = files[key];
+        if (file) changes.append(fileKeys[key], file);
+      }
+      if (!Array.from(changes.keys()).length) return onCancelEdit();
+      setEditingBusy(true);
+      try {
+        const failure = await onEdit(rider, changes);
+        if (failure) return setSaveError(failure);
+        toast.success("Rider updated.");
+        onCancelEdit();
+      } finally {
+        setEditingBusy(false);
+      }
+      return;
+    }
     const failure = await onAdd(payload());
     if (failure) return setSaveError(failure);
     toast.success("Rider added.");
@@ -238,9 +281,9 @@ export function AddRiderPanel({
       sx={{ ...cardSx, overflow: "hidden", minWidth: 0 }}
     >
       <Box sx={cardHeaderSx}>
-        <Typography className="title">Add rider</Typography>
+        <Typography className="title">{rider ? "Edit rider" : "Add rider"}</Typography>
         <Typography className="subtitle">
-          Passengers see the photo and name at handover
+          {rider ? `Editing ${rider.name}` : "Passengers see the photo and name at handover"}
         </Typography>
       </Box>
       <Box sx={{ p: 3, display: "grid", gap: 2.5, gridTemplateColumns: "minmax(0, 1fr)" }}>
@@ -248,7 +291,7 @@ export function AddRiderPanel({
         <Box sx={{ display: "flex", alignItems: "center", gap: 2 }}>
           <ButtonBase
             component="label"
-            aria-label={photo ? "Change photo" : "Upload photo"}
+            aria-label={photo || rider?.photoUrl ? "Change photo" : "Upload photo"}
             sx={{
               width: 80,
               height: 80,
@@ -259,12 +302,12 @@ export function AddRiderPanel({
               color: tokens.color.textMuted,
               overflow: "hidden",
               bgcolor: tokens.color.sunken,
-              backgroundImage: preview ? "url(" + preview + ")" : undefined,
+              backgroundImage: preview || rider?.photoUrl ? `url("${preview ?? rider?.photoUrl}")` : undefined,
               backgroundSize: "cover",
               backgroundPosition: "center",
             }}
           >
-            {!preview && <CameraAltOutlined />}
+            {!preview && !rider?.photoUrl && <CameraAltOutlined />}
             <input
               hidden
               type="file"
@@ -283,17 +326,6 @@ export function AddRiderPanel({
               Clear face photo · take or upload
             </Typography>
             {photoError && <FormHelperText error>{photoError}</FormHelperText>}
-            {photo && (
-              <Box>
-                <CommonButton
-                  size="small"
-                  color="inherit"
-                  onClick={() => setPhoto(undefined)}
-                >
-                  Remove photo
-                </CommonButton>
-              </Box>
-            )}
           </Box>
         </Box>
         <FormField label="Full name" htmlFor="rider-name">
@@ -343,6 +375,7 @@ export function AddRiderPanel({
             <DocRow
               title={d.title}
               hint={d.hint}
+              uploaded={!!rider?.documents.some((doc) => doc.title === d.title && doc.url)}
               file={files[d.key]}
               error={docErrors[d.key]}
               onPick={(f) => chooseDoc(d.key, f)}
@@ -354,7 +387,16 @@ export function AddRiderPanel({
                 })
               }
             />
-            <CommonTextField
+            {d.key === "aadhaar" && rider?.aadhaarNumber && !changingAadhaar ? (
+              <Box sx={{ display: "flex", gap: 1, alignItems: "center" }}>
+                <CommonTextField
+                  size="small"
+                  value={rider.aadhaarNumber}
+                  slotProps={{ htmlInput: { "aria-label": "Aadhaar number", readOnly: true } }}
+                />
+                <CommonButton variant="outlined" size="small" onClick={() => setChangingAadhaar(true)}>Change</CommonButton>
+              </Box>
+            ) : <CommonTextField
               size="small"
               value={form.numbers[d.key]}
               onChange={(e) =>
@@ -365,13 +407,16 @@ export function AddRiderPanel({
                     : e.target.value,
                 )
               }
-              placeholder={d.numberPlaceholder}
+              placeholder={rider && d.key === "aadhaar" ? "Enter a new 12-digit Aadhaar number" : d.numberPlaceholder}
               error={!!err(d.key + "Number")}
               helperText={err(d.key + "Number")}
               slotProps={{
                 htmlInput: { "aria-label": d.numberLabel, maxLength: d.key === "rc" ? 10 : 30 },
               }}
-            />
+            />}
+            {d.key === "aadhaar" && rider?.aadhaarNumber && changingAadhaar && (
+              <CommonButton size="small" onClick={() => { setNumber("aadhaar", ""); setChangingAadhaar(false); }}>Keep current Aadhaar number</CommonButton>
+            )}
           </Box>
         ))}
       </Box>
@@ -380,11 +425,12 @@ export function AddRiderPanel({
           type="submit"
           variant="contained"
           fullWidth
-          disabled={!ready || saving}
+          disabled={!ready || saving || editingBusy}
         >
-          {saving ? "Adding…" : "Add rider"}
+          {editingBusy ? "Saving…" : saving ? "Adding…" : rider ? "Edit rider" : "Add rider"}
         </CommonButton>
-        {!ready && (
+        {rider && <CommonButton variant="outlined" fullWidth disabled={editingBusy} onClick={onCancelEdit}>Cancel edit</CommonButton>}
+        {!ready && !rider && (
           <Typography sx={{ fontSize: 13, color: tokens.color.textMuted }}>
             Add mobile number and all documents to continue
           </Typography>

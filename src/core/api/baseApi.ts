@@ -192,6 +192,7 @@ export const baseApi = createApi({
     "Profile",
     "Hours",
     "ChangeRequests",
+    "Notifications",
   ],
   endpoints: () => ({}),
 });

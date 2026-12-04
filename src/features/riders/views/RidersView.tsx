@@ -1,7 +1,10 @@
 "use client";
 import { useState } from "react";
-import { Avatar, Box, IconButton, Menu, MenuItem, Typography } from "@mui/material";
+import { Avatar, Box, Chip, Divider, IconButton, Menu, MenuItem, Typography } from "@mui/material";
 import MoreVert from "@mui/icons-material/MoreVert";
+import EditOutlined from "@mui/icons-material/EditOutlined";
+import FactCheckOutlined from "@mui/icons-material/FactCheckOutlined";
+import DeleteOutlined from "@mui/icons-material/DeleteOutlined";
 import { ToggleSwitch } from "@/shared/components/form/ToggleSwitch";
 import type { Rider } from "../models/rider";
 import { useSetRiderStatusMutation } from "../services/riderApi";
@@ -14,7 +17,7 @@ import { PageHeader } from "@/shared/components/layout/PageHeader";
 import { ScreenSurface } from "@/shared/components/layout/ScreenSurface";
 import { StatTile } from "@/shared/components/layout/StatTile";
 import { AddRiderPanel } from "../components/AddRiderPanel";
-import { EditRiderDialog, RemoveRiderDialog, RiderDocumentsDialog } from "../components/RiderActionDialogs";
+import { RemoveRiderDialog, RiderDocumentsDialog } from "../components/RiderActionDialogs";
 import { useRidersViewModel } from "../viewmodels/useRidersViewModel";
 import { useRidersOwner } from "../viewmodels/useRidersOwner";
 import { LoadingPlaceholder } from "@/shared/components/LoadingPlaceholder";
@@ -132,7 +135,7 @@ function OwnRidersView() {
             />
             <StatTile
               label="Deliveries today"
-              value={vm.deliveriesToday ?? "—"}
+              value={rows.reduce((total, row) => total + (row.rider.deliveriesToday ?? 0), 0)}
               note="Deliveries recorded today"
             />
           </Box>
@@ -182,6 +185,7 @@ function OwnRidersView() {
                           </Avatar>
                           <Box sx={{ minWidth: 0 }}>
                             <Typography
+                              component="div"
                               noWrap
                               sx={{
                                 fontWeight: 600,
@@ -189,7 +193,16 @@ function OwnRidersView() {
                                 lineHeight: "20px",
                               }}
                             >
-                              {rider.name}
+                              <Box sx={{ display: "flex", alignItems: "center", gap: 1, flexWrap: "wrap" }}>
+                                <span>{rider.name}</span>
+                                {rider.adminApproved !== undefined && (
+                                  <Chip
+                                    size="small"
+                                    label={rider.adminApproved ? "Approved" : "Pending approval"}
+                                    sx={{ height: 22, fontSize: 11, fontWeight: 700, bgcolor: rider.adminApproved ? "#e8f5ec" : "#fff4df", color: rider.adminApproved ? "#187443" : "#9a5b00" }}
+                                  />
+                                )}
+                              </Box>
                             </Typography>
                             <Typography
                               sx={{ fontSize: 13, color: tokens.color.textMuted }}
@@ -205,7 +218,7 @@ function OwnRidersView() {
                       <td>
                         <ToggleSwitch
                           checked={on}
-                          disabled={!!updatingStatus || rider.onDuty === undefined || !rider.statusId}
+                          disabled={!!updatingStatus || rider.onDuty === undefined || !rider.statusId || rider.adminApproved === false}
                           onChange={async (_, status) => {
                             setUpdatingStatus(rider.id);
                             try {
@@ -258,29 +271,46 @@ function OwnRidersView() {
             )}
           </Box>
         </Box>
-        <AddRiderPanel saving={vm.adding} onAdd={vm.addRider} />
+        <AddRiderPanel
+          key={editing?.id ?? "add"}
+          saving={vm.adding}
+          onAdd={vm.addRider}
+          rider={editing}
+          onCancelEdit={() => setEditing(undefined)}
+          onEdit={(rider, changes) => rider.statusId
+            ? vm.editRider(rider.statusId, changes)
+            : Promise.resolve("This rider has no public ID, so their details cannot be updated.")}
+        />
       </Box>
       <Menu
         anchorEl={menu?.el}
         open={Boolean(menu)}
         onClose={() => setMenu(undefined)}
+        slotProps={{
+          paper: { sx: { minWidth: 220, borderRadius: 2, boxShadow: "0 4px 18px rgba(0, 0, 0, 0.16)" } },
+          list: { sx: { py: 0.5, "& .MuiMenuItem-root": { gap: 2, px: 2, py: 1.5, fontSize: 15 } } },
+        }}
       >
+        <MenuItem
+          onClick={() => {
+            setEditing(menu?.rider);
+            setMenu(undefined);
+            setTimeout(() => document.getElementById("rider-name")?.scrollIntoView({ behavior: "smooth", block: "center" }), 0);
+          }}
+        >
+          <EditOutlined fontSize="small" sx={{ color: "text.secondary" }} />
+          Edit details
+        </MenuItem>
         <MenuItem
           onClick={() => {
             setDocuments(menu?.rider);
             setMenu(undefined);
           }}
         >
-          View documents
+          <FactCheckOutlined fontSize="small" sx={{ color: "text.secondary" }} />
+          Document check
         </MenuItem>
-        <MenuItem
-          onClick={() => {
-            setEditing(menu?.rider);
-            setMenu(undefined);
-          }}
-        >
-          Edit rider
-        </MenuItem>
+        <Divider sx={{ my: 0.5 }} />
         <MenuItem
           sx={{ color: tokens.color.error }}
           onClick={() => {
@@ -288,19 +318,10 @@ function OwnRidersView() {
             setMenu(undefined);
           }}
         >
+          <DeleteOutlined fontSize="small" />
           Remove rider
         </MenuItem>
       </Menu>
-      <EditRiderDialog
-        rider={editing}
-        onClose={() => setEditing(undefined)}
-        onSave={async (rider, change) => {
-          if (!rider.statusId) return "This rider has no public ID, so their details cannot be updated.";
-          const failure = await vm.editRider(rider.statusId, change);
-          if (!failure) toast.success("Rider updated.");
-          return failure;
-        }}
-      />
       <RemoveRiderDialog
         rider={removing}
         onClose={() => setRemoving(undefined)}

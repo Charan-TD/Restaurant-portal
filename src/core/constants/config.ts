@@ -51,6 +51,8 @@ export const API_PATHS = {
   ratingSummary: "/api/v1/restaurant/reviews/metrics",
   /** GET lists the restaurant's riders; POST (multipart) adds one. */
   riders: "/api/v1/restaurant/riders",
+  /** A literal {id} segment is replaced with the rider UUID. */
+  riderDetails: "/api/v1/restaurant/riders/{id}",
   groupOrders: "/api/v1/restaurant/orders/group-orders",
   /** A literal {id} segment is replaced with the group order's grp_ord_id. */
   updateGroupOrder: "/api/v1/restaurant/orders/group-orders/{id}/status",

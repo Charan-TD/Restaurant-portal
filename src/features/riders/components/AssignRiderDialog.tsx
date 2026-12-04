@@ -45,7 +45,7 @@ export function AssignRiderDialog({
   onAssign: (rider: Rider) => void;
 }) {
   const router = useRouter(),
-    { riders, loading } = useRidersViewModel({ skip: !open || DEMO_MODE }),
+    { riders, loading, error } = useRidersViewModel({ skip: !open || DEMO_MODE }),
     [picked, setPicked] = useState<string>(),
     chosen = riders.find((r) => r.id === picked);
   return (
@@ -54,37 +54,39 @@ export function AssignRiderDialog({
         open={open}
         onClose={busy ? undefined : onClose}
         fullWidth
-        maxWidth="xs"
-        slotProps={{ paper: { sx: { borderRadius: "20px", p: 1 } } }}
+        maxWidth="sm"
+        slotProps={{ paper: { sx: { borderRadius: "20px", p: { xs: 0.5, sm: 1.5 } } } }}
       >
         <DialogTitle sx={{ fontWeight: 700, display: "flex", alignItems: "center", justifyContent: "space-between" }}>
           Choose rider
           <IconButton aria-label="Close" disabled={busy} onClick={onClose}><CloseOutlined /></IconButton>
         </DialogTitle>
-        <DialogContent aria-label={`Choose rider for ${orderLabel}`} sx={{ px: 2, pb: 0 }}>
+        <DialogContent aria-label={`Choose rider for ${orderLabel}`} sx={{ px: 3, pb: 0 }}>
           {riders.length ? (
             <List disablePadding>
               {riders.map((rider) => (
                 <ListItemButton
                   key={rider.id}
                   selected={chosen?.id === rider.id}
+                  disabled={busy}
                   onClick={() => setPicked(rider.id)}
-                  sx={{ mb: 1, border: 1, borderColor: chosen?.id === rider.id ? "primary.main" : "divider", borderRadius: "12px", "&.Mui-selected": { bgcolor: "#fff7f1" } }}
+                  sx={{ mb: 1.25, minHeight: 76, px: 2, border: "1px solid", borderColor: chosen?.id === rider.id ? "primary.main" : "divider", borderRadius: "14px", "&.Mui-selected": { bgcolor: "#fff7f1", boxShadow: "inset 0 0 0 1px", boxShadowColor: "primary.main" }, "&.Mui-selected:hover": { bgcolor: "#fff1e8" } }}
                 >
                   <ListItemAvatar>
-                    <Avatar src={rider.photoUrl} alt={rider.name}>
+                    <Avatar src={rider.photoUrl} alt={rider.name} sx={{ bgcolor: "#f1f2f3", color: "text.primary", fontSize: 15, fontWeight: 700, width: 48, height: 48 }}>
                       {rider.name.split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toUpperCase() || <PersonOutlined />}
                     </Avatar>
                   </ListItemAvatar>
                   <ListItemText
                     primary={rider.name}
-                    secondary={rider.phone ? `+91 ${rider.phone}` : undefined}
-                    slotProps={{ primary: { sx: { fontWeight: 700 } } }}
+                    secondary={rider.onDelivery ? "On delivery" : rider.onDuty === false ? "Off duty" : rider.onDuty === true && rider.onDelivery === false ? "Free" : rider.onDuty === true ? "On duty" : "Status unavailable"}
+                    slotProps={{ primary: { sx: { fontWeight: 700 } }, secondary: { sx: { color: rider.onDuty === true && !rider.onDelivery ? "success.main" : "text.secondary", fontSize: 13 } } }}
                   />
                   <Radio
                     edge="end"
                     checked={chosen?.id === rider.id}
                     tabIndex={-1}
+                    slotProps={{ input: { "aria-label": `Select ${rider.name}` } }}
                   />
                 </ListItemButton>
               ))}
@@ -92,13 +94,13 @@ export function AssignRiderDialog({
           ) : (
             <Box sx={{ p: 3, textAlign: "center", color: "text.secondary" }}>
               <Typography>
-                {loading
+                {error ? "Could not load riders. Please try again." : loading
                   ? "Loading riders…"
                   : "You have not added any riders yet. Add one to hand this order over."}
               </Typography>
             </Box>
           )}
-          {!loading && (
+          {!loading && !error && !riders.length && (
             <Box
               sx={{
                 p: 1.5,

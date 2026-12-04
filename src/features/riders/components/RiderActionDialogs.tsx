@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Box,
   Dialog,
@@ -7,138 +7,18 @@ import {
   DialogContent,
   DialogContentText,
   DialogTitle,
-  List,
-  ListItem,
-  ListItemText,
+  IconButton,
+  Skeleton,
   Typography,
 } from "@mui/material";
-import { COUNTRY_CODE } from "@/features/onboarding/models/registration";
 import { ToastAlert } from "@/core/providers/ToastProvider";
 import { CommonButton } from "@/shared/components/actions/CommonButton";
-import { CommonTextField } from "@/shared/components/form/CommonTextField";
-import VisibilityOutlined from "@mui/icons-material/VisibilityOutlined";
-import { FormField, prefixAdornment } from "@/shared/components/form/FormField";
+import CloseOutlined from "@mui/icons-material/CloseOutlined";
+import DescriptionOutlined from "@mui/icons-material/DescriptionOutlined";
+import { COUNTRY_CODE } from "@/features/onboarding/models/registration";
+import { tokens } from "@/core/theme/tokens";
+import { useLazyGetRiderDetailsQuery } from "../services/riderApi";
 import type { Rider } from "../models/rider";
-import { docProblem, riderProblems, PHOTO_TYPES, PHOTO_MAX_BYTES } from "../models/rider";
-import { CommonSelect } from "@/shared/components/form/CommonSelect";
-
-/** Edit a rider's name and mobile number. `onSave` resolves to an error message, or "" when saved. */
-export function EditRiderDialog({
-  rider,
-  onClose,
-  onSave,
-}: {
-  rider?: Rider;
-  onClose: () => void;
-  onSave: (rider: Rider, change: FormData) => Promise<string>;
-}) {
-  return (
-    <Dialog open={!!rider} onClose={onClose} fullWidth maxWidth="xs">
-      {rider && <EditBody key={rider.id} rider={rider} onClose={onClose} onSave={onSave} />}
-    </Dialog>
-  );
-}
-
-function EditBody({
-  rider,
-  onClose,
-  onSave,
-}: {
-  rider: Rider;
-  onClose: () => void;
-  onSave: (rider: Rider, change: FormData) => Promise<string>;
-}) {
-  const [name, setName] = useState(rider.name),
-    [phone, setPhone] = useState(rider.phone),
-    [values, setValues] = useState<Record<string, string>>({ date_of_birth: rider.dob ?? "", gender: rider.gender ?? "", aadhaar_number: "", pan_number: rider.panNumber ?? "", license_number: rider.licenseNumber ?? "", Bike_RC_number: rider.rcNumber ?? "", police_clearance_number: rider.policeClearanceNumber ?? "" }),
-    [files, setFiles] = useState<Record<string, File>>({}),
-    [error, setError] = useState(""),
-    [busy, setBusy] = useState(false),
-    nameOk = name.trim().length >= 2,
-    phoneOk = /^[6-9]\d{9}$/.test(phone);
-  return (
-    <Box
-      component="form"
-      noValidate
-      onSubmit={async (e) => {
-        e.preventDefault();
-        if (!nameOk || !phoneOk || busy) return;
-        setBusy(true);
-        const problems = riderProblems({ name, phone, aadhaarNumber: values.aadhaar_number, panNumber: values.pan_number.toUpperCase(), licenseNumber: values.license_number, rcNumber: values.Bike_RC_number, policeClearanceNumber: values.police_clearance_number });
-        if (Object.keys(problems).length) { setError(Object.values(problems)[0]); setBusy(false); return; }
-        const changes = new FormData();
-        if (name.trim() !== rider.name) changes.append("rider_name", name.trim());
-        if (phone !== rider.phone) changes.append("phone_number", phone);
-        const initial: Record<string, string> = { date_of_birth: rider.dob ?? "", gender: rider.gender ?? "", aadhaar_number: "", pan_number: rider.panNumber ?? "", license_number: rider.licenseNumber ?? "", Bike_RC_number: rider.rcNumber ?? "", police_clearance_number: rider.policeClearanceNumber ?? "" };
-        for (const [key, value] of Object.entries(values)) if (value.trim() !== initial[key]) changes.append(key, key === "pan_number" ? value.trim().toUpperCase() : value.trim());
-        for (const [key, file] of Object.entries(files)) changes.append(key, file);
-        if (!Array.from(changes.keys()).length) { setBusy(false); onClose(); return; }
-        const failure = await onSave(rider, changes);
-        setBusy(false);
-        if (failure) setError(failure);
-        else onClose();
-      }}
-    >
-      <DialogTitle>Edit rider</DialogTitle>
-      <DialogContent sx={{ display: "grid", gap: 2, pt: "8px !important" }}>
-        {error && <ToastAlert severity="error">{error}</ToastAlert>}
-        <FormField label="Full name" htmlFor="edit-rider-name">
-          <CommonTextField
-            id="edit-rider-name"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            error={!nameOk}
-            slotProps={{ htmlInput: { maxLength: 150 } }}
-          />
-        </FormField>
-        <FormField label="Mobile number" htmlFor="edit-rider-phone">
-          <CommonTextField
-            id="edit-rider-phone"
-            type="tel"
-            value={phone}
-            onChange={(e) => setPhone(e.target.value.replace(/\D/g, ""))}
-            error={!phoneOk}
-            helperText={phoneOk ? undefined : "Enter a valid 10 digit mobile number."}
-            slotProps={{
-              htmlInput: { maxLength: 10, inputMode: "numeric" },
-              input: { startAdornment: prefixAdornment(COUNTRY_CODE) },
-            }}
-          />
-        </FormField>
-        <FormField label="Date of birth" htmlFor="edit-rider-dob"><CommonTextField id="edit-rider-dob" type="date" value={values.date_of_birth} onChange={(e) => setValues({ ...values, date_of_birth: e.target.value })} /></FormField>
-        <FormField label="Gender" htmlFor="edit-rider-gender"><CommonSelect id="edit-rider-gender" value={values.gender} options={["MALE", "FEMALE", "OTHER"]} onChange={(e) => setValues({ ...values, gender: e.target.value })} /></FormField>
-        {[
-          ["aadhaar_number", "Aadhaar number", "Enter a new number to replace the masked value"],
-          ["license_number", "Driving licence number", "Licence number"],
-          ["Bike_RC_number", "Vehicle RC number", "RC number"],
-          ["pan_number", "PAN number", "PAN number"],
-          ["police_clearance_number", "Police clearance number", "Police clearance number"],
-        ].map(([key, label, placeholder]) => <FormField key={key} label={label} htmlFor={`edit-${key}`}><CommonTextField id={`edit-${key}`} value={values[key]} placeholder={placeholder} onChange={(e) => setValues({ ...values, [key]: e.target.value })} /></FormField>)}
-        <Typography sx={{ fontWeight: 700 }}>Replace uploaded files</Typography>
-        {[["rider_profile_img", "Profile photo"], ["aadhaar_img", "Aadhaar card"], ["license_img", "Driving licence"], ["bike_rc_img", "Vehicle RC"], ["Bike_RC", "Vehicle RC (additional file)"], ["pan_img", "PAN card"], ["police_clearance_doc", "Police clearance"]].map(([key, label]) => (
-          <Box key={key} sx={{ display: "grid", gap: 0.5 }}>
-            <Typography sx={{ fontWeight: 600 }}>{label}</Typography>
-            <input type="file" aria-label={`Replace ${label}`} accept={key === "rider_profile_img" ? ".jpg,.jpeg,.png" : ".jpg,.jpeg,.png,.pdf"} onChange={(e) => {
-              const file = e.target.files?.[0];
-              if (!file) return;
-              const problem = key === "rider_profile_img" ? (!PHOTO_TYPES.includes(file.type) ? "Choose a JPG or PNG picture." : file.size > PHOTO_MAX_BYTES ? "The picture must be 5 MB or smaller." : "") : docProblem(file) || (key === "police_clearance_doc" && file.size > 2 * 1024 * 1024 ? "The file must be 2 MB or smaller." : "");
-              if (problem) { setError(problem); e.target.value = ""; return; }
-              setError(""); setFiles((current) => ({ ...current, [key]: file }));
-            }} />
-          </Box>
-        ))}
-      </DialogContent>
-      <DialogActions sx={{ px: 3, pb: 2.5 }}>
-        <CommonButton variant="outlined" onClick={onClose} disabled={busy}>
-          Cancel
-        </CommonButton>
-        <CommonButton type="submit" variant="contained" disabled={!nameOk || !phoneOk || busy}>
-          {busy ? "Saving…" : "Save"}
-        </CommonButton>
-      </DialogActions>
-    </Box>
-  );
-}
 
 /** Asks before removing a rider. `onConfirm` resolves to an error message, or "" when removed. */
 export function RemoveRiderDialog({
@@ -198,37 +78,92 @@ export function RiderDocumentsDialog({
   rider?: Rider;
   onClose: () => void;
 }) {
-  const documents = rider?.documents ?? [];
+  const [fetchRider, detail] = useLazyGetRiderDetailsQuery();
+  useEffect(() => {
+    if (rider?.uuid) void fetchRider(rider.uuid);
+  }, [rider?.uuid, fetchRider]);
+  const selected = detail.currentData?.uuid === rider?.uuid ? detail.currentData : rider;
+  const documents = selected?.documents ?? [];
+  const details: { label: string; value?: string }[] = selected ? [
+    { label: "Full name", value: selected.name },
+    { label: "Mobile number", value: selected.phone ? `${COUNTRY_CODE} ${selected.phone}` : undefined },
+    { label: "Date of birth", value: selected.dob },
+    { label: "Gender", value: selected.gender },
+    { label: "Aadhaar number", value: selected.aadhaarNumber },
+    { label: "Driving licence number", value: selected.licenseNumber },
+    { label: "Vehicle RC number", value: selected.rcNumber },
+    { label: "PAN number", value: selected.panNumber },
+    { label: "Police clearance number", value: selected.policeClearanceNumber },
+  ] : [];
   return (
-    <Dialog open={!!rider} onClose={onClose} fullWidth maxWidth="xs">
-      <DialogTitle>{rider ? `${rider.name} · Documents` : "Rider documents"}</DialogTitle>
-      <DialogContent dividers sx={{ p: 0 }}>
+    <Dialog open={!!rider} onClose={onClose} fullWidth maxWidth="sm" aria-labelledby="rider-documents-title" slotProps={{ paper: { sx: { maxWidth: 640, borderRadius: "20px", boxShadow: "0 18px 60px rgba(0,0,0,.2)" } } }}>
+      <DialogTitle id="rider-documents-title" sx={{ px: 3, py: 2.25, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 2, borderBottom: `1px solid ${tokens.color.borderSubtle}` }}>
+        <Box sx={{ minWidth: 0 }}>
+          <Typography component="span" sx={{ display: "block", fontSize: 22, lineHeight: 1.25, fontWeight: 700 }}>Documents</Typography>
+          {selected && <Typography component="span" sx={{ display: "block", fontSize: 14, color: "text.secondary", mt: 0.5 }}>{selected.name}{selected.phone ? ` · ${COUNTRY_CODE} ${selected.phone}` : ""}</Typography>}
+        </Box>
+        <IconButton aria-label="Close documents" onClick={onClose} sx={{ bgcolor: "#f5f5f5", borderRadius: 2 }}><CloseOutlined /></IconButton>
+      </DialogTitle>
+      <DialogContent dividers sx={{ px: 3, py: 0, maxHeight: "75vh", borderTop: 0, borderBottom: 0 }}>
+        <>
+          {detail.isFetching && (
+            <Box aria-label="Loading rider details and documents" aria-busy="true" sx={{ py: 2 }}>
+              <Skeleton variant="text" width={150} height={28} />
+              <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" }, gap: 1.5, p: 1.5, bgcolor: "#fafafa", borderRadius: 2 }}>
+                {Array.from({ length: 8 }, (_, index) => <Skeleton key={index} variant="rounded" height={42} />)}
+              </Box>
+              <Skeleton variant="text" width={100} height={32} sx={{ mt: 1.5 }} />
+              {Array.from({ length: 5 }, (_, index) => <Skeleton key={`doc-${index}`} variant="rounded" height={68} sx={{ my: 1 }} />)}
+            </Box>
+          )}
+          {detail.isError && <ToastAlert severity="error" sx={{ mt: 2 }}>Could not load the latest rider details. Showing the roster details where available.</ToastAlert>}
+          {!detail.isFetching && <>
+          <Typography sx={{ pt: 2, pb: 1, fontWeight: 700, fontSize: 14 }}>Rider details</Typography>
+          <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" }, columnGap: 3, mb: 1, p: 1.5, bgcolor: "#fafafa", borderRadius: 2 }}>
+            {details.map(({ label, value }) => (
+              <Box key={label} sx={{ py: 1.25, borderBottom: "1px solid", borderColor: "divider" }}>
+                <Typography sx={{ color: "text.secondary", fontSize: 12 }}>{label}</Typography>
+                <Typography sx={{ fontSize: 14, fontWeight: 600, overflowWrap: "anywhere" }}>{value || "Not provided"}</Typography>
+              </Box>
+            ))}
+          </Box>
+          <Typography sx={{ pt: 1.5, pb: 0.5, fontWeight: 700, fontSize: 16 }}>Documents</Typography>
         {documents.length ? (
-          <List disablePadding>
+          <Box>
             {documents.map((document) => (
-              <ListItem
+              <Box
                 key={document.title}
-                divider
-                secondaryAction={document.url ? (
+                sx={{ display: "flex", alignItems: "center", gap: { xs: 1, sm: 2 }, py: 1.5, borderBottom: "1px solid", borderColor: "#eeeeee", "&:last-child": { borderBottom: 0 } }}
+              >
+                <Box sx={{ width: 48, height: 48, flexShrink: 0, display: "grid", placeItems: "center", borderRadius: 2, bgcolor: document.url ? "#eaf8ef" : "#f5f5f5", color: document.url ? "#198754" : "text.secondary" }}>
+                  <DescriptionOutlined />
+                </Box>
+                <Box sx={{ minWidth: 0, flex: 1 }}>
+                  <Typography sx={{ fontSize: 15, fontWeight: 700 }}>{document.title}</Typography>
+                  <Typography sx={{ fontSize: 13, color: "text.secondary" }}>{document.url ? "Document available" : "Not uploaded"}</Typography>
+                </Box>
+                <Typography sx={{ display: { xs: "none", sm: "block" }, px: 1.25, py: 0.4, borderRadius: 10, bgcolor: document.url ? "#e3f8e9" : "#f1f2f3", color: document.url ? "#16804a" : "text.secondary", fontSize: 12, fontWeight: 700, whiteSpace: "nowrap" }}>{document.url ? "Uploaded" : "Missing"}</Typography>
+                {document.url && (
                   <CommonButton
                     size="small"
-                    startIcon={<VisibilityOutlined />}
+                    variant="outlined"
+                    sx={{ borderColor: tokens.color.border, color: tokens.color.text, minWidth: 72 }}
                     onClick={() => window.open(document.url, "_blank", "noopener,noreferrer")}
                   >
                     View
                   </CommonButton>
-                ) : <Typography sx={{ color: "text.secondary", fontSize: 13 }}>Not uploaded</Typography>}
-              >
-                <ListItemText primary={document.title} />
-              </ListItem>
+                )}
+              </Box>
             ))}
-          </List>
+          </Box>
         ) : (
-          <DialogContentText sx={{ p: 3 }}>No rider documents are available.</DialogContentText>
+          <DialogContentText sx={{ py: 2 }}>No rider documents are available.</DialogContentText>
         )}
+          </>}
+        </>
       </DialogContent>
-      <DialogActions>
-        <CommonButton onClick={onClose}>Close</CommonButton>
+      <DialogActions sx={{ px: 3, py: 2.25, borderTop: `1px solid ${tokens.color.borderSubtle}` }}>
+        <CommonButton variant="contained" onClick={onClose} sx={{ bgcolor: tokens.color.primary, minWidth: 112 }}>Done</CommonButton>
       </DialogActions>
     </Dialog>
   );
