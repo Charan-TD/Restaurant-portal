@@ -1,6 +1,5 @@
 "use client";
 import { useMemo } from "react";
-import { DEMO_MODE } from "@/core/constants/config";
 import { errorMessage } from "@/shared/utils/errors";
 import type { RiderForm } from "../models/rider";
 import {
@@ -10,14 +9,13 @@ import {
   useUpdateRiderMutation,
 } from "../services/riderApi";
 /** The restaurant's riders, and adding one. */
-export function useRidersViewModel({ skip = DEMO_MODE } = {}) {
+export function useRidersViewModel({ skip = false } = {}) {
   const { data, isLoading, error } = useGetRidersQuery(undefined, { skip }),
     [add, { isLoading: adding }] = useAddRiderMutation(),
     [update] = useUpdateRiderMutation(),
     [remove] = useRemoveRiderMutation();
   return {
     riders: useMemo(() => data?.riders ?? [], [data]),
-    deliveriesToday: data?.deliveriesToday,
     loading: isLoading,
     error: error ? errorMessage(error) : "",
     adding,

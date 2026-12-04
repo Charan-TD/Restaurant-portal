@@ -288,7 +288,7 @@ export function OrderDetail({ ws, now }: { ws: OrdersWorkspace; now: number }) {
           <AssignRiderDialog
             open={picking}
             orderLabel={orderNumber(order.id)}
-            confirmLabel="Choose rider"
+            confirmLabel="Assign rider"
             busy={busy}
             onClose={() => setPicking(false)}
             onAssign={(r) => {

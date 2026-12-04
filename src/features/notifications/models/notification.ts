@@ -3,6 +3,8 @@ export type AlertSource =
   "payments" | "offers" | "settings" | "profile" | "orders" | "menu" | "other";
 export interface PortalNotification {
   id: string;
+  /** Exact notification type supplied by the backend. */
+  type: string;
   source: AlertSource;
   title: string;
   message: string;

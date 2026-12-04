@@ -1,5 +1,6 @@
 export interface Rider {
   id: string;
+  uuid?: string;
   statusId?: string;
   name: string;
   /** Ten digits, without the country code. */
@@ -9,12 +10,16 @@ export interface Rider {
   addedAt?: string;
   /** From the server when it reports it; otherwise the restaurant's own switch. */
   onDuty?: boolean;
+  /** Whether an admin has approved this rider for restaurant orders. */
+  adminApproved?: boolean;
   /** True while the rider is out on a delivery. */
   onDelivery?: boolean;
   deliveriesToday?: number;
   documents: { title: string; url?: string }[];
   dob?: string;
   gender?: string;
+  /** Aadhaar value returned by the API, normally masked. */
+  aadhaarNumber?: string;
   panNumber?: string;
   licenseNumber?: string;
   rcNumber?: string;
@@ -22,7 +27,6 @@ export interface Rider {
 }
 export interface RiderList {
   riders: Rider[];
-  deliveriesToday?: number;
 }
 export type RiderStatus = "available" | "delivering" | "off";
 export const riderStatus = (r: Rider, onDuty: boolean): RiderStatus =>
@@ -73,9 +77,9 @@ export function riderProblems(f: RiderForm): Record<string, string> {
   if (filled(f.aadhaarNumber) && !/^\d{12}$/.test(f.aadhaarNumber!))
     p.aadhaarNumber = "Aadhaar is 12 digits.";
   if (filled(f.panNumber) && !/^[A-Z]{5}\d{4}[A-Z]$/.test(f.panNumber!))
-    p.panNumber = "PAN looks like ABCDE1234F.";
+    p.panNumber = "Enter a valid PAN: 5 letters, 4 digits, then 1 letter (ABCDE1234F).";
   if (filled(f.licenseNumber) && !/^[A-Za-z]{2}\d{13}$/.test(f.licenseNumber!))
-    p.licenseNumber = "Enter two letters followed by 13 digits.";
+    p.licenseNumber = "Enter a valid licence number: 2 letters followed by 13 digits.";
   if (filled(f.rcNumber) && f.rcNumber!.trim().length > 10)
     p.rcNumber = "RC number must be 10 characters or fewer.";
   if (filled(f.policeClearanceNumber) && !/^[A-Za-z]{3}\d{12}$/.test(f.policeClearanceNumber!))
